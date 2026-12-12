@@ -20,7 +20,6 @@ package dev.nikomaru.raceassist.data.utils
 import dev.nikomaru.raceassist.api.core.PlaceType
 import dev.nikomaru.raceassist.data.plugin.PlaceConfig
 import dev.nikomaru.raceassist.data.plugin.PolygonData
-import dev.nikomaru.raceassist.utils.Utils.toUUID
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
@@ -39,7 +38,7 @@ object UUIDSerializer : KSerializer<UUID> {
     override val descriptor = PrimitiveSerialDescriptor("UUID", PrimitiveKind.STRING)
 
     override fun deserialize(decoder: Decoder): UUID {
-        return decoder.decodeString().toUUID()
+        return UUID.fromString(decoder.decodeString())
     }
 
     override fun serialize(encoder: Encoder, value: UUID) {
@@ -52,7 +51,7 @@ object OfflinePlayerSerializer : KSerializer<OfflinePlayer> {
     override val descriptor = PrimitiveSerialDescriptor("OfflinePlayer", PrimitiveKind.STRING)
 
     override fun deserialize(decoder: Decoder): OfflinePlayer {
-        return Bukkit.getOfflinePlayer(decoder.decodeString().toUUID())
+        return Bukkit.getOfflinePlayer(UUID.fromString(decoder.decodeString()))
     }
 
     override fun serialize(encoder: Encoder, value: OfflinePlayer) {
