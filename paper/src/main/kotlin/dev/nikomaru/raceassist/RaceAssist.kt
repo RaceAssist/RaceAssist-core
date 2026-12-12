@@ -255,7 +255,17 @@ open class RaceAssist : SuspendingJavaPlugin(), RaceAssistAPI, KoinComponent {
             logger.info("MineAuth is not installed; the HTTP API is disabled")
             return
         }
-        httpApiRegistration = RaceAssistMineAuth.register(this)
+        httpApiRegistration = try {
+            RaceAssistMineAuth.register(this)
+        } catch (e: LinkageError) {
+            // A MineAuth whose API does not match the version RaceAssist was built against
+            logger.warning("MineAuth integration failed (incompatible MineAuth API?); the HTTP API is disabled: $e")
+            null
+        } catch (e: Exception) {
+            // Any other failure gives up the HTTP API only, not the plugin
+            logger.warning("MineAuth integration failed; the HTTP API is disabled: $e")
+            null
+        }
     }
 
     private fun registerEvents() {
