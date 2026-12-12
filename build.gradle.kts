@@ -61,3 +61,10 @@ dependencies {
     dokka(project(":paper"))
     dokka(project(":api"))
 }
+
+dokka {
+    dokkaPublications.html {
+        // The docs site (docs/) serves the API reference at /dokka/
+        outputDirectory.set(file("${project.rootDir}/docs/public/dokka"))
+    }
+}
