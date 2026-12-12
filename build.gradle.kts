@@ -24,16 +24,16 @@ repositories {
     maven("https://plugins.gradle.org/m2/")
 }
 
-
-
-
 dependencies {
-    implementation(kotlin("stdlib"))
     compileOnly(libs.paper.api)
 
     compileOnly(libs.vault.api)
+    // paper-api no longer exposes json-simple, but the Paper server still ships it at runtime
+    compileOnly(libs.json.simple) { isTransitive = false }
 
-    implementation(libs.bundles.command)
+    implementation(libs.bundles.commands.paper)
+    // cloud-kotlin-coroutines pulls an old kotlin-reflect (2.0.x) transitively; align it with the stdlib
+    implementation(libs.kotlin.reflect)
 
     implementation(libs.inventoryframework)
     // JDBC drivers (MySQL / SQLite) are not bundled: Paper ships both on the server classpath,
@@ -43,7 +43,7 @@ dependencies {
 
     implementation(libs.bundles.exposed)
 
-    implementation(libs.bundles.coroutines)
+    implementation(libs.bundles.coroutines.bukkit)
 
     implementation(libs.kotlinx.serialization.json)
 
@@ -53,22 +53,19 @@ dependencies {
 }
 
 kotlin {
-    jvmToolchain {
-        (this).languageVersion.set(JavaLanguageVersion.of(21))
-    }
-    jvmToolchain(21)
+    jvmToolchain(25)
 }
 
 val pluginGroup = "dev.nikomaru.raceassist"
 
 tasks {
     compileKotlin {
-        compilerOptions.jvmTarget.set(JvmTarget.JVM_21)
+        compilerOptions.jvmTarget.set(JvmTarget.JVM_25)
         compilerOptions.javaParameters = true
         compilerOptions.languageVersion.set(KotlinVersion.KOTLIN_2_0)
     }
     compileTestKotlin {
-        compilerOptions.jvmTarget.set(JvmTarget.JVM_21)
+        compilerOptions.jvmTarget.set(JvmTarget.JVM_25)
     }
     build {
         dependsOn("shadowJar")
@@ -86,7 +83,7 @@ tasks {
     }
 
     runServer {
-        minecraftVersion("1.20.6")
+        minecraftVersion("26.3")
         val plugins = runPaper.downloadPluginsSpec {
             //Vault
             url("https://github.com/MilkBowl/Vault/releases/download/1.7.3/Vault.jar")
@@ -104,7 +101,7 @@ sourceSets.main {
             website = "https://github.com/RaceAssist/RaceAssist-core"
             main = "$group.RaceAssist"
             apiVersion = "1.20"
-            libraries = libs.bundles.coroutines.asString()
+            libraries = libs.bundles.coroutines.bukkit.asString()
             softDepend = listOf("Vault")
             permissions {
                 register("raceassist.admin") {

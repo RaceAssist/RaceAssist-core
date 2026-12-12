@@ -1,65 +1,65 @@
 [versions]
-paper = "1.21.1-R0.1-SNAPSHOT"
-mccoroutine = "2.19.0"
-koinVersion = "3.5.6"
-coroutine = "1.8.1"
-serialization = "1.7.1"
+paper = "26.3.build.244-stable"
+kotlin = "2.4.21"
+mccoroutine = "2.23.0"
+cloud = "2.2.0-SNAPSHOT"
+cloudPaper = "2.1.0-SNAPSHOT"
+koin = "4.2.2"
+coroutine = "1.11.0"
+serialization = "1.12.0"
 ktor = "2.3.12"
 exposed = "0.53.0"
-cloud = "2.1.0"
-cloud-minecraft = "2.0.1"
-if = "0.12.2"
-mockBukkit = "3.89.0"
-mockk = "1.13.11"
-junitJupiter = "5.10.3"
-koinTest = "3.5.6"
-koinTestJunit5 = "3.5.6"
-kotlinx-serialization = "1.7.1"
-kotlin-result = "2.0.0"
-koin-core = "3.5.6"
+inventoryFramework = "0.12.2"
+kotlinResult = "2.0.0"
 vault = "1.7.1"
+jsonSimple = "1.1.1"
 
 [libraries]
 paper-api = { group = "io.papermc.paper", name = "paper-api", version.ref = "paper" }
 vault-api = { group = "com.github.MilkBowl", name = "vaultAPI", version.ref = "vault" }
-cloud-core = { group = "org.incendo", name = "cloud-core", version.ref = "cloud" }
+
+cloud = { group = "org.incendo", name = "cloud-core", version.ref = "cloud" }
 cloud-annotations = { group = "org.incendo", name = "cloud-annotations", version.ref = "cloud" }
 cloud-kotlin-coroutines-annotations = { group = "org.incendo", name = "cloud-kotlin-coroutines-annotations", version.ref = "cloud" }
-cloud-paper = { group = "org.incendo", name = "cloud-paper", version.ref = "cloud-minecraft" }
-cloud-minecraft-extras = { group = "org.incendo", name = "cloud-minecraft-extras", version.ref = "cloud-minecraft" }
-inventoryframework = { group = "com.github.stefvanschie.inventoryframework", name = "IF", version.ref = "if" }
-ktor-serialization-kotlinxJson = { group = "io.ktor", name = "ktor-serialization-kotlinx-json", version.ref = "ktor" }
+cloudPaper = { group = "org.incendo", name = "cloud-paper", version.ref = "cloudPaper" }
+cloud-minecraft-extras = { group = "org.incendo", name = "cloud-minecraft-extras", version.ref = "cloudPaper" }
+
+kotlin-reflect = { group = "org.jetbrains.kotlin", name = "kotlin-reflect", version.ref = "kotlin" }
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json-jvm", version.ref = "serialization" }
+kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core-jvm", version.ref = "coroutine" }
+
+mccoroutine-bukkit-api = { group = "com.github.shynixn.mccoroutine", name = "mccoroutine-bukkit-api", version.ref = "mccoroutine" }
+mccoroutine-bukkit-core = { group = "com.github.shynixn.mccoroutine", name = "mccoroutine-bukkit-core", version.ref = "mccoroutine" }
+
+koin-core = { group = "io.insert-koin", name = "koin-core", version.ref = "koin" }
+
+inventoryframework = { group = "com.github.stefvanschie.inventoryframework", name = "IF", version.ref = "inventoryFramework" }
+
 ktor-client-core = { group = "io.ktor", name = "ktor-client-core", version.ref = "ktor" }
 ktor-client-java = { group = "io.ktor", name = "ktor-client-java", version.ref = "ktor" }
 ktor-client-logging = { group = "io.ktor", name = "ktor-client-logging", version.ref = "ktor" }
 ktor-client-contentNegotiation = { group = "io.ktor", name = "ktor-client-content-negotiation", version.ref = "ktor" }
+ktor-serialization-kotlinxJson = { group = "io.ktor", name = "ktor-serialization-kotlinx-json", version.ref = "ktor" }
+
 exposed-core = { group = "org.jetbrains.exposed", name = "exposed-core", version.ref = "exposed" }
 exposed-dao = { group = "org.jetbrains.exposed", name = "exposed-dao", version.ref = "exposed" }
 exposed-jdbc = { group = "org.jetbrains.exposed", name = "exposed-jdbc", version.ref = "exposed" }
 exposed-java-time = { group = "org.jetbrains.exposed", name = "exposed-java-time", version.ref = "exposed" }
-kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutine" }
-mccoroutine-bukkit-api = { group = "com.github.shynixn.mccoroutine", name = "mccoroutine-bukkit-api", version.ref = "mccoroutine" }
-mccoroutine-bukkit-core = { group = "com.github.shynixn.mccoroutine", name = "mccoroutine-bukkit-core", version.ref = "mccoroutine" }
-kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
-kotlin-result = { group = "com.michael-bull.kotlin-result", name = "kotlin-result", version.ref = "kotlin-result" }
-koin-core = { group = "io.insert-koin", name = "koin-core", version.ref = "koin-core" }
 
+json-simple = { group = "com.googlecode.json-simple", name = "json-simple", version.ref = "jsonSimple" }
+
+kotlin-result = { group = "com.michael-bull.kotlin-result", name = "kotlin-result", version.ref = "kotlinResult" }
 
 [plugins]
-run-paper = { id = "xyz.jpenilla.run-paper", version = "2.3.0" }
-resource-factory = { id = "xyz.jpenilla.resource-factory", version = "1.1.2" }
-shadow = { id = "io.github.goooler.shadow", version = "8.1.8" }
-kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version = "2.0.10" }
-kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version = "2.0.10" }
-dokka = { id = "org.jetbrains.dokka", version = "1.9.20" }
+run-paper = { id = "xyz.jpenilla.run-paper", version = "3.1.0" }
+resource-factory = { id = "xyz.jpenilla.resource-factory", version = "1.4.0" }
+shadow = { id = "com.gradleup.shadow", version = "9.6.1" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+dokka = { id = "org.jetbrains.dokka", version = "2.3.0" }
 
 [bundles]
-command = [
-    "cloud-core",
-    "cloud-paper",
-    "cloud-annotations",
-    "cloud-kotlin-coroutines-annotations",
-    "cloud-minecraft-extras"]
+commands-paper = ["cloud", "cloudPaper", "cloud-annotations", "cloud-kotlin-coroutines-annotations", "cloud-minecraft-extras"]
+coroutines-bukkit = ["mccoroutine-bukkit-api", "mccoroutine-bukkit-core", "kotlinx-coroutines-core"]
 ktor-client = ["ktor-client-core", "ktor-client-java", "ktor-client-logging", "ktor-client-contentNegotiation", "ktor-serialization-kotlinxJson"]
 exposed = ["exposed-core", "exposed-dao", "exposed-jdbc", "exposed-java-time"]
-coroutines = ["mccoroutine-bukkit-api", "mccoroutine-bukkit-core", "kotlinx-coroutines-core"]

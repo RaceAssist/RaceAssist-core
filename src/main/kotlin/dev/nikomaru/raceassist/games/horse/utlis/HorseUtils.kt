@@ -42,7 +42,7 @@ object HorseUtils : KoinComponent {
     val plugin: RaceAssist by inject()
 
     fun Horse.getCalcSpeed(): Double {
-        return this.getAttribute(Attribute.GENERIC_MOVEMENT_SPEED)!!.value * 42.162962963
+        return this.getAttribute(Attribute.MOVEMENT_SPEED)!!.value * 42.162962963
     }
 
     fun Horse.getCalcJump(): Double {
@@ -50,7 +50,7 @@ object HorseUtils : KoinComponent {
     }
 
     fun Horse.getCalcMaxHealth(): Double {
-        return this.getAttribute(Attribute.GENERIC_MAX_HEALTH)!!.value
+        return this.getAttribute(Attribute.MAX_HEALTH)!!.value
     }
 
     fun Horse.getMotherUniqueId(): UUID? {
