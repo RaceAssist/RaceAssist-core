@@ -19,6 +19,7 @@ package dev.nikomaru.raceassist.web.api
 
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.api.VaultAPI
+import dev.nikomaru.raceassist.api.core.manager.BetError
 import dev.nikomaru.raceassist.data.utils.UUIDSerializer
 import dev.nikomaru.raceassist.data.value.RaceId
 import dev.nikomaru.raceassist.games.bet.BetUtils
@@ -194,7 +195,3 @@ data class WebRaceJockeyData(
     val horse: @Serializable(with = UUIDSerializer::class) UUID?,
     val odds: Double
 )
-
-enum class BetError {
-    NO_MONEY, NOT_AVAILABLE,
-}

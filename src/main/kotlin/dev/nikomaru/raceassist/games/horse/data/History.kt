@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package dev.nikomaru.raceassist.web.data
+package dev.nikomaru.raceassist.games.horse.data
 
 import kotlinx.serialization.Serializable
 

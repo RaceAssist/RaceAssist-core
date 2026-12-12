@@ -18,7 +18,6 @@
 package dev.nikomaru.raceassist.games.horse.data
 
 import dev.nikomaru.raceassist.data.utils.UUIDSerializer
-import dev.nikomaru.raceassist.web.data.History
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PrimitiveKind
