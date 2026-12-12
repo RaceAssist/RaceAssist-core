@@ -17,19 +17,20 @@
 
 package dev.nikomaru.raceassist.commands.race
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.Permission
 import com.github.shynixn.mccoroutine.bukkit.launch
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.api.core.manager.PlaceManager
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import dev.nikomaru.raceassist.utils.Utils.displayLap
 import dev.nikomaru.raceassist.utils.Utils.getRaceDegree
 import dev.nikomaru.raceassist.utils.Utils.judgeLap
 import dev.nikomaru.raceassist.utils.Utils.stop
+import dev.nikomaru.raceassist.utils.Utils.toPlainText
 import dev.nikomaru.raceassist.utils.coroutines.async
 import dev.nikomaru.raceassist.utils.coroutines.minecraft
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +38,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import net.kyori.adventure.title.Title
+import net.kyori.adventure.translation.GlobalTranslator
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
@@ -69,14 +71,14 @@ class RaceDebugCommand : KoinComponent {
             val placeManager =
                 RaceAssist.api.getPlaceManager(placeId) as PlaceManager.PlainPlaceManager? ?: return@launch
             if (!placeManager.getTrackExist()) {
-                sender.sendMessage(Lang.getComponent("no-exist-race", locale))
+                sender.sendMessage(Component.translatable("raceassist.no-exist-race"))
                 return@launch
             }
 
             val insidePolygon = placeManager.getInside()
             val outsidePolygon = placeManager.getOutside()
             if (insidePolygon.npoints < 3 || outsidePolygon.npoints < 3) {
-                sender.sendMessage(Lang.getComponent("no-exist-race", locale))
+                sender.sendMessage(Component.translatable("raceassist.no-exist-race"))
                 return@launch
             }
             val reverse = placeManager.getReverse()
@@ -84,10 +86,10 @@ class RaceDebugCommand : KoinComponent {
             val threshold = 40
             val centralXPoint: Int =
                 placeManager.getCentralPointX()
-                    ?: return@launch sender.sendMessage(Lang.getComponent("no-exist-central-point", locale))
+                    ?: return@launch sender.sendMessage(Component.translatable("raceassist.no-exist-central-point"))
             val centralYPoint: Int =
                 placeManager.getCentralPointY()
-                    ?: return@launch sender.sendMessage(Lang.getComponent("no-exist-central-point", locale))
+                    ?: return@launch sender.sendMessage(Component.translatable("raceassist.no-exist-central-point"))
             val goalDegree: Int = placeManager.getGoalDegree()
             var beforeDegree = 0.0
             var currentLap = 0
@@ -100,8 +102,8 @@ class RaceDebugCommand : KoinComponent {
                 val showTimer = async(Dispatchers.minecraft) {
                     sender.showTitle(
                         Title.title(
-                            Lang.getComponent("${5 - timer}", locale),
-                            Lang.getComponent("", locale)
+                            Component.text("${5 - timer}"),
+                            Component.empty()
                         )
                     )
                 }
@@ -111,8 +113,8 @@ class RaceDebugCommand : KoinComponent {
 
             sender.showTitle(
                 Title.title(
-                    Lang.getComponent("to-notice-start-message", locale),
-                    Lang.getComponent(" ", locale)
+                    GlobalTranslator.render(Component.translatable("raceassist.to-notice-start-message"), locale),
+                    Component.text(" ")
                 )
             )
 
@@ -138,7 +140,7 @@ class RaceDebugCommand : KoinComponent {
                 }
 
                 if (insidePolygon.contains(nowX, nowY) || !outsidePolygon.contains(nowX, nowY)) {
-                    sender.sendActionBar(Lang.getComponent("outside-the-racetrack", locale))
+                    sender.sendActionBar(Component.translatable("raceassist.outside-the-racetrack"))
                 }
 
                 calculateLap.await()
@@ -146,9 +148,9 @@ class RaceDebugCommand : KoinComponent {
                 val manager: ScoreboardManager = Bukkit.getScoreboardManager()
                 val scoreboard = manager.newScoreboard
                 val objective: Objective = scoreboard.registerNewObjective(
-                    Lang.getText("scoreboard-ranking", locale),
+                    GlobalTranslator.render(Component.translatable("raceassist.scoreboard-ranking"), locale).toPlainText(),
                     "dummy",
-                    Lang.getComponent("scoreboard-context", locale)
+                    GlobalTranslator.render(Component.translatable("raceassist.scoreboard-context"), locale)
                 )
 
                 objective.displaySlot = DisplaySlot.SIDEBAR
@@ -164,15 +166,22 @@ class RaceDebugCommand : KoinComponent {
                 val data4 =
                     objective.getScore("lengthCircle = ${lengthCircle.roundToInt()} m nowLength = ${(lengthCircle / 360 * totalDegree).roundToInt()} m")
                 data4.score = 3
-                val degree = Lang.getComponent(
-                    "scoreboard-now-lap-and-now-degree",
+                val degree = GlobalTranslator.render(
+                    Component.translatable(
+                        "raceassist.scoreboard-now-lap-and-now-degree",
+                        Component.text(currentLap.toString()),
+                        Component.text(totalDegree.toString()),
+                    ),
                     locale,
-                    currentLap.toString(),
-                    totalDegree.toString()
                 )
                 val displayDegree = objective.getScore(LegacyComponentSerializer.legacySection().serialize(degree))
                 displayDegree.score = 2
-                val residue = objective.getScore(Lang.getText("time-remaining", locale, (180 - counter).toString()))
+                val residue = objective.getScore(
+                    GlobalTranslator.render(
+                        Component.translatable("raceassist.time-remaining", Component.text((180 - counter).toString())),
+                        locale,
+                    ).toPlainText()
+                )
                 residue.score = 1
                 sender.scoreboard = scoreboard
                 counter++

@@ -16,10 +16,10 @@
  */
 package dev.nikomaru.raceassist.games.race.utils
 
+import net.kyori.adventure.text.Component
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.api.core.manager.PlaceManager
 import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.utils.Utils.canSetOutsideCircuit
 import dev.nikomaru.raceassist.utils.Utils.circuitPlaceId
 import org.bukkit.Bukkit
@@ -38,11 +38,11 @@ object OutsideCircuit : KoinComponent {
         insidePolygonMap.putIfAbsent(placeId, placeManager.getInside())
 
         if (insidePolygonMap[placeId]!!.contains(x, z)) {
-            player.sendActionBar(Lang.getComponent("to-click-inside-point", player.locale()))
+            player.sendActionBar(Component.translatable("raceassist.to-click-inside-point"))
             return
         }
         outsidePolygonMap[placeId]!!.addPoint(x, z)
-        player.sendActionBar(Lang.getComponent("to-click-next-point", player.locale(), x, z))
+        player.sendActionBar(Component.translatable("raceassist.to-click-next-point", Component.text(x.toString()), Component.text(z.toString())))
         canSetOutsideCircuit.remove(player.uniqueId)
         Bukkit.getScheduler().runTaskLater(plugin, Runnable {
             canSetOutsideCircuit[player.uniqueId] = true

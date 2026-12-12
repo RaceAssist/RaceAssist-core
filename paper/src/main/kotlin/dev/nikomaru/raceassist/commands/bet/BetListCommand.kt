@@ -17,13 +17,13 @@
 
 package dev.nikomaru.raceassist.games.bet.commands
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.games.bet.BetUtils
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import dev.nikomaru.raceassist.utils.Utils.locale
@@ -39,26 +39,17 @@ class BetListCommand {
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId
     ) {
-        val locale = sender.locale()
         if (RaceAssist.api.getRaceManager(raceId)?.senderHasControlPermission(sender) != true) return
         val list = BetUtils.listBetData(raceId)
         if (list.isEmpty()) {
-            sender.sendMessage(Lang.getComponent("no-one-betting", locale))
+            sender.sendMessage(Component.translatable("raceassist.no-one-betting"))
             return
         }
         list.forEach {
             val jockeyName = Bukkit.getOfflinePlayer(it.jockeyUniqueId).name
             val betPlayerName = Bukkit.getOfflinePlayer(it.playerUniqueId).name
             sender.sendMessage(
-                Lang.getComponent(
-                    "bet-list-detail-message",
-                    locale,
-                    it.rowUniqueId,
-                    it.timeStamp,
-                    betPlayerName,
-                    jockeyName,
-                    it.betting
-                )
+                Component.translatable("raceassist.bet-list-detail-message", Component.text(it.rowUniqueId.toString()), Component.text(it.timeStamp.toString()), Component.text(betPlayerName.toString()), Component.text(jockeyName.toString()), Component.text(it.betting.toString()))
             )
         }
     }

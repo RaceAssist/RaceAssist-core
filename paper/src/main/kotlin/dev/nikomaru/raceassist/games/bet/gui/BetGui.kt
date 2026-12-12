@@ -17,6 +17,7 @@
 
 package dev.nikomaru.raceassist.games.bet.gui
 
+import java.text.NumberFormat
 import com.github.stefvanschie.inventoryframework.gui.GuiItem
 import com.github.stefvanschie.inventoryframework.gui.type.ChestGui
 import com.github.stefvanschie.inventoryframework.pane.StaticPane
@@ -25,8 +26,8 @@ import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.api.core.manager.PlaceBetsResult
 import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
 import dev.nikomaru.raceassist.games.bet.BetUtils
-import dev.nikomaru.raceassist.utils.lang.Lang
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.translation.GlobalTranslator
 import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.OfflinePlayer
@@ -116,9 +117,7 @@ class BetGui : KoinComponent {
         val tenTimesUp = ItemStack(Material.RED_STAINED_GLASS_PANE)
         val tenTimesUpMeta: ItemMeta = tenTimesUp.itemMeta
         tenTimesUpMeta.displayName(
-            Lang.getComponent(
-                "to-bet-ten-unit", player.locale(), RaceAssist.api.getBetManager(raceId)!!.getBetUnit() * 10
-            )
+            GlobalTranslator.render(Component.translatable("raceassist.to-bet-ten-unit", Component.text((RaceAssist.api.getBetManager(raceId)!!.getBetUnit() * 10).toString())), player.locale())
         )
         tenTimesUp.itemMeta = tenTimesUpMeta
         return GuiItem(tenTimesUp) { event ->
@@ -137,9 +136,7 @@ class BetGui : KoinComponent {
             val head = event.inventory.getItem(slot + 18)!!
             val itemMeta = head.itemMeta
             itemMeta.displayName(
-                Lang.getComponent(
-                    "now-betting-price", player.locale(), betUnit, selectedAfterBet * betUnit
-                )
+                GlobalTranslator.render(Component.translatable("raceassist.now-betting-price", Component.text(betUnit.toString()), Component.text((selectedAfterBet * betUnit).toString())), player.locale())
             )
             head.itemMeta = itemMeta
             pane.addItem(GuiItem(head), slot, 2)
@@ -152,9 +149,7 @@ class BetGui : KoinComponent {
         val onceUp = ItemStack(Material.PINK_STAINED_GLASS_PANE)
         val onceUpMeta: ItemMeta = onceUp.itemMeta
         onceUpMeta.displayName(
-            Lang.getComponent(
-                "to-bet-one-unit", player.locale(), RaceAssist.api.getBetManager(raceId)!!.getBetUnit()
-            )
+            GlobalTranslator.render(Component.translatable("raceassist.to-bet-one-unit", Component.text(RaceAssist.api.getBetManager(raceId)!!.getBetUnit().toString())), player.locale())
         )
         onceUp.itemMeta = onceUpMeta
 
@@ -174,9 +169,7 @@ class BetGui : KoinComponent {
             val head = event.inventory.getItem(slot + 9)!!
             val headMeta = head.itemMeta
             headMeta.displayName(
-                Lang.getComponent(
-                    "now-betting-price", player.locale(), betUnit, selectedAfterBet * betUnit
-                )
+                GlobalTranslator.render(Component.translatable("raceassist.now-betting-price", Component.text(betUnit.toString()), Component.text((selectedAfterBet * betUnit).toString())), player.locale())
             )
             head.itemMeta = headMeta
 
@@ -188,9 +181,7 @@ class BetGui : KoinComponent {
         val onceDown = ItemStack(Material.LIGHT_BLUE_STAINED_GLASS_PANE)
         val onceDownMeta: ItemMeta = onceDown.itemMeta
         onceDownMeta.displayName(
-            Lang.getComponent(
-                "to-cancel-bet-one-unit", player.locale(), RaceAssist.api.getBetManager(raceId)!!.getBetUnit()
-            )
+            GlobalTranslator.render(Component.translatable("raceassist.to-cancel-bet-one-unit", Component.text(RaceAssist.api.getBetManager(raceId)!!.getBetUnit().toString())), player.locale())
         )
         onceDown.itemMeta = onceDownMeta
 
@@ -211,9 +202,7 @@ class BetGui : KoinComponent {
             val head = event.inventory.getItem(slot - 9)!!
             val headMeta = head.itemMeta
             headMeta.displayName(
-                Lang.getComponent(
-                    "now-betting-price", player.locale(), betUnit, selectedAfterBet * betUnit
-                )
+                GlobalTranslator.render(Component.translatable("raceassist.now-betting-price", Component.text(betUnit.toString()), Component.text((selectedAfterBet * betUnit).toString())), player.locale())
             )
             head.itemMeta = headMeta
 
@@ -225,9 +214,7 @@ class BetGui : KoinComponent {
         val tenTimesDown = ItemStack(Material.BLUE_STAINED_GLASS_PANE)
         val tenTimesDownMeta: ItemMeta = tenTimesDown.itemMeta
         tenTimesDownMeta.displayName(
-            Lang.getComponent(
-                "to-cancel-bet-ten-unit", player.locale(), RaceAssist.api.getBetManager(raceId)!!.getBetUnit() * 10
-            )
+            GlobalTranslator.render(Component.translatable("raceassist.to-cancel-bet-ten-unit", Component.text((RaceAssist.api.getBetManager(raceId)!!.getBetUnit() * 10).toString())), player.locale())
         )
         tenTimesDown.itemMeta = tenTimesDownMeta
 
@@ -249,9 +236,7 @@ class BetGui : KoinComponent {
             val head = event.inventory.getItem(slot - 18)!!
             val headMeta = head.itemMeta
             headMeta.displayName(
-                Lang.getComponent(
-                    "now-betting-price", player.locale(), betUnit, selectedAfterBet * betUnit
-                )
+                GlobalTranslator.render(Component.translatable("raceassist.now-betting-price", Component.text(betUnit.toString()), Component.text((selectedAfterBet * betUnit).toString())), player.locale())
             )
             head.itemMeta = headMeta
 
@@ -276,14 +261,12 @@ class BetGui : KoinComponent {
         val headMeta: SkullMeta = head.itemMeta as SkullMeta
         headMeta.owningPlayer = jockey
         headMeta.displayName(
-            Lang.getComponent(
-                "betting-zero-money", player.locale(), betManager.getBetUnit()
-            )
+            GlobalTranslator.render(Component.translatable("raceassist.betting-zero-money", Component.text(betManager.getBetUnit().toString())), player.locale())
         )
 
         val lore: ArrayList<Component> = arrayListOf()
-        lore.add(Lang.getComponent("gui-jockey-name", player.locale(), jockey.name))
-        lore.add(Lang.getComponent("gui-jockey-odds", player.locale(), odds[jockey]))
+        lore.add(GlobalTranslator.render(Component.translatable("raceassist.gui-jockey-name", Component.text(jockey.name.toString())), player.locale()))
+        lore.add(GlobalTranslator.render(Component.translatable("raceassist.gui-jockey-odds", Component.text(odds[jockey]?.let { NumberFormat.getInstance().format(it) }.toString())), player.locale()))
         headMeta.lore(lore)
         head.itemMeta = headMeta
 
@@ -307,7 +290,7 @@ class BetGui : KoinComponent {
     private fun accept(): GuiItem {
         val accept = ItemStack(Material.GREEN_WOOL)
         val acceptMeta: ItemMeta = accept.itemMeta
-        acceptMeta.displayName(Lang.getComponent("gui-decide", player.locale()))
+        acceptMeta.displayName(GlobalTranslator.render(Component.translatable("raceassist.gui-decide"), player.locale()))
         accept.itemMeta = acceptMeta
         val item = GuiItem(accept) {
             val betManager = RaceAssist.api.getBetManager(raceId)!!
@@ -326,7 +309,7 @@ class BetGui : KoinComponent {
                 else -> {
                     player.closeInventory()
                     BetUtils.tempBetDataList.removeIf { it.raceId == raceId && it.player == player }
-                    player.sendMessage(Lang.getComponent("now-cannot-bet-race", player.locale()))
+                    player.sendMessage(Component.translatable("raceassist.now-cannot-bet-race"))
                 }
             }
         }
@@ -336,7 +319,7 @@ class BetGui : KoinComponent {
     private fun reset(): GuiItem {
         val reset = ItemStack(Material.WHITE_WOOL)
         val resetMeta: ItemMeta = reset.itemMeta
-        resetMeta.displayName(Lang.getComponent("gui-reset", player.locale()))
+        resetMeta.displayName(GlobalTranslator.render(Component.translatable("raceassist.gui-reset"), player.locale()))
         reset.itemMeta = resetMeta
 
         return GuiItem(reset) { _ ->
@@ -360,7 +343,7 @@ class BetGui : KoinComponent {
     private fun close(): GuiItem {
         val close = ItemStack(Material.RED_WOOL)
         val closeMeta: ItemMeta = close.itemMeta
-        closeMeta.displayName(Lang.getComponent("gui-cancel", player.locale()))
+        closeMeta.displayName(GlobalTranslator.render(Component.translatable("raceassist.gui-cancel"), player.locale()))
         close.itemMeta = closeMeta
 
         return GuiItem(close) { event ->
@@ -380,7 +363,7 @@ class BetGui : KoinComponent {
     private fun noticeNoBet() {
         val noBet = ItemStack(Material.BARRIER)
         val noBetMeta: ItemMeta = noBet.itemMeta
-        noBetMeta.displayName(Lang.getComponent("no-one-betting", player.locale()))
+        noBetMeta.displayName(GlobalTranslator.render(Component.translatable("raceassist.no-one-betting"), player.locale()))
         noBet.itemMeta = noBetMeta
         pane.addItem(GuiItem(noBet) { event ->
             event.isCancelled = true
@@ -399,7 +382,7 @@ class BetGui : KoinComponent {
     private fun noticeNoMoney() {
         val noMoney = ItemStack(Material.BARRIER)
         val noMoneyMeta: ItemMeta = noMoney.itemMeta
-        noMoneyMeta.displayName(Lang.getComponent("no-have-money", player.locale()))
+        noMoneyMeta.displayName(GlobalTranslator.render(Component.translatable("raceassist.no-have-money"), player.locale()))
         noMoney.itemMeta = noMoneyMeta
         pane.addItem(GuiItem(noMoney) { event ->
             event.isCancelled = true

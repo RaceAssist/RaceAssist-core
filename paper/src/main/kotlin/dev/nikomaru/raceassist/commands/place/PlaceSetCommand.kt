@@ -17,12 +17,12 @@
 
 package dev.nikomaru.raceassist.commands.place
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.api.core.manager.PlaceManager
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
 import dev.nikomaru.raceassist.utils.Utils.canSetInsideCircuit
@@ -49,23 +49,23 @@ class PlaceSetCommand {
         if (placeManager?.senderHasControlPermission(sender) != true) return
 
         if (canSetOutsideCircuit[sender.uniqueId] != null || canSetInsideCircuit[sender.uniqueId] != null) {
-            sender.sendMessage(Lang.getComponent("already-setting-mode", sender.locale()))
+            sender.sendMessage(Component.translatable("raceassist.already-setting-mode"))
             return
         }
         if (type == "in") {
             canSetInsideCircuit[sender.uniqueId] = true
-            sender.sendMessage(Lang.getComponent("to-be-inside-set-mode", sender.locale()))
+            sender.sendMessage(Component.translatable("raceassist.to-be-inside-set-mode"))
         } else if (type == "out") {
             if (!placeManager.getInsideRaceExist()) {
-                sender.sendMessage(Lang.getComponent("no-inside-course-set", sender.locale()))
+                sender.sendMessage(Component.translatable("raceassist.no-inside-course-set"))
                 return
             }
             canSetOutsideCircuit[sender.uniqueId] = true
-            sender.sendMessage(Lang.getComponent("to-be-outside-set-mode", sender.locale()))
+            sender.sendMessage(Component.translatable("raceassist.to-be-outside-set-mode"))
         }
         circuitPlaceId[sender.uniqueId] = placeId
-        sender.sendMessage(Lang.getComponent("to-click-left-start-right-finish", sender.locale()))
-        sender.sendMessage(Lang.getComponent("to-enter-finish-message", sender.locale()))
+        sender.sendMessage(Component.translatable("raceassist.to-click-left-start-right-finish"))
+        sender.sendMessage(Component.translatable("raceassist.to-enter-finish-message"))
 
     }
 }

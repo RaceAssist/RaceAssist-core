@@ -16,8 +16,8 @@
  */
 package dev.nikomaru.raceassist.event.place
 
+import net.kyori.adventure.text.Component
 import dev.nikomaru.raceassist.games.race.utils.InsideCircuit
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.utils.Utils.canSetInsideCircuit
 import dev.nikomaru.raceassist.utils.Utils.circuitPlaceId
 import org.bukkit.event.EventHandler
@@ -33,7 +33,7 @@ class SetInsideCircuitEvent : Listener {
         }
         val player = event.player
         if (event.action == Action.LEFT_CLICK_AIR) {
-            event.player.sendMessage(Lang.getComponent("to-click-block", player.locale()))
+            event.player.sendMessage(Component.translatable("raceassist.to-click-block"))
             return
         }
         InsideCircuit.insideCircuit(

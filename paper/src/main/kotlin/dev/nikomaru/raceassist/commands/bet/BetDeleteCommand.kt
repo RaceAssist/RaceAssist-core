@@ -17,10 +17,10 @@
 
 package dev.nikomaru.raceassist.games.bet.commands
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.*
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.games.bet.BetUtils
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import org.bukkit.command.CommandSender
@@ -41,7 +41,7 @@ class BetDeleteCommand {
         }
         if (RaceAssist.api.getRaceManager(raceId)?.senderHasControlPermission(sender) != true) return
         val deleteDataList = BetUtils.deleteBetData(raceId)
-        sender.sendMessage(Lang.getComponent("bet-remove-race", sender.locale(), raceId))
+        sender.sendMessage(Component.translatable("raceassist.bet-remove-race", Component.text(raceId.toString())))
         //TODO event call
 
 

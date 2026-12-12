@@ -58,7 +58,7 @@ import dev.nikomaru.raceassist.commands.setting.*
 import dev.nikomaru.raceassist.event.place.SetCentralPointEvent
 import dev.nikomaru.raceassist.event.place.SetInsideCircuitEvent
 import dev.nikomaru.raceassist.event.place.SetOutsideCircuitEvent
-import dev.nikomaru.raceassist.utils.lang.Lang
+import dev.nikomaru.raceassist.utils.translation.TranslateManagerImpl
 import dev.nikomaru.raceassist.commands.parser.IdParser
 import dev.nikomaru.raceassist.commands.utils.CommandSuggestions
 import dev.nikomaru.raceassist.commands.utils.TestCommand
@@ -91,6 +91,7 @@ open class RaceAssist : SuspendingJavaPlugin(), RaceAssistAPI, KoinComponent {
 
     val plugin: RaceAssist by inject()
     private val injectServer: Server by inject()
+    private val translateManager: TranslateManager by inject()
 
     // Typed as AutoCloseable so this class never refers to a MineAuth type (MineAuth is optional)
     private var httpApiRegistration: AutoCloseable? = null
@@ -103,7 +104,7 @@ open class RaceAssist : SuspendingJavaPlugin(), RaceAssistAPI, KoinComponent {
         settingDatabase()
         setCommand()
         VaultAPI.setupEconomy()
-        Lang.load()
+        translateManager.load()
         loadResources()
         registerEvents()
         registerHttpApi()
@@ -114,6 +115,8 @@ open class RaceAssist : SuspendingJavaPlugin(), RaceAssistAPI, KoinComponent {
         // Plugin shutdown logic
         httpApiRegistration?.close()
         httpApiRegistration = null
+        // Koin is not started when enabling failed early
+        GlobalContext.getOrNull()?.getOrNull<TranslateManager>()?.unload()
         client.close()
     }
 
@@ -121,6 +124,7 @@ open class RaceAssist : SuspendingJavaPlugin(), RaceAssistAPI, KoinComponent {
         val appModule = module {
             single<RaceAssist> { this@RaceAssist }
             single<Server> { server }
+            single<TranslateManager> { TranslateManagerImpl(File(this@RaceAssist.dataFolder, "translation"), this@RaceAssist.logger) }
         }
 
         GlobalContext.getOrNull() ?: GlobalContext.startKoin {

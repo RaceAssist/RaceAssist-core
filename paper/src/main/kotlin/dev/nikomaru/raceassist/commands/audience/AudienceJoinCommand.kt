@@ -17,13 +17,13 @@
 
 package dev.nikomaru.raceassist.commands.audience
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.data.files.RaceUtils
 import dev.nikomaru.raceassist.data.value.RaceId
 import dev.nikomaru.raceassist.utils.Utils.audience
-import dev.nikomaru.raceassist.utils.lang.Lang
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
@@ -41,18 +41,18 @@ class AudienceJoinCommand {
         }
 
         if (!RaceUtils.existsRace(raceId)) {
-            sender.sendMessage(Lang.getComponent("not-found-this-race", sender.locale()))
+            sender.sendMessage(Component.translatable("raceassist.not-found-this-race"))
             return
         }
         if (audience[raceId]?.contains(sender.uniqueId) == true) {
-            sender.sendMessage(Lang.getComponent("already-joined", sender.locale()))
+            sender.sendMessage(Component.translatable("raceassist.already-joined"))
             return
         }
         if (!audience.containsKey(raceId)) {
             audience[raceId] = ArrayList()
         }
         audience[raceId]?.add(sender.uniqueId)
-        sender.sendMessage(Lang.getComponent("joined-group", sender.locale()))
+        sender.sendMessage(Component.translatable("raceassist.joined-group"))
 
     }
 }

@@ -17,12 +17,12 @@
 
 package dev.nikomaru.raceassist.commands.place
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.api.core.manager.PlaceManager
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
 import org.bukkit.command.CommandSender
@@ -45,7 +45,7 @@ class PlaceReverseCommand {
 
         placeManager.setReverse(!placeManager.getReverse())
 
-        sender.sendMessage(Lang.getComponent("to-change-race-orientation", sender.locale()))
+        sender.sendMessage(Component.translatable("raceassist.to-change-race-orientation"))
 
     }
 
