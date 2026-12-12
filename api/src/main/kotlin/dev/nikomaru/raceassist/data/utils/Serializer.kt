@@ -20,6 +20,10 @@ package dev.nikomaru.raceassist.data.utils
 import dev.nikomaru.raceassist.api.core.PlaceType
 import dev.nikomaru.raceassist.data.plugin.PlaceConfig
 import dev.nikomaru.raceassist.data.plugin.PolygonData
+import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
+import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
+import dev.nikomaru.raceassist.data.value.PlaceId
+import dev.nikomaru.raceassist.data.value.RaceId
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
@@ -43,6 +47,28 @@ object UUIDSerializer : KSerializer<UUID> {
 
     override fun serialize(encoder: Encoder, value: UUID) {
         encoder.encodeString(value.toString())
+    }
+}
+
+// IdentifiableRaceId <==> String (decoded as a RaceId)
+object IdentifiableRaceIdSerializer : KSerializer<IdentifiableRaceId> {
+    override val descriptor = PrimitiveSerialDescriptor("IdentifiableRaceId", PrimitiveKind.STRING)
+
+    override fun deserialize(decoder: Decoder): IdentifiableRaceId = RaceId(decoder.decodeString())
+
+    override fun serialize(encoder: Encoder, value: IdentifiableRaceId) {
+        encoder.encodeString(value.raceId)
+    }
+}
+
+// IdentifiablePlaceId <==> String (decoded as a PlaceId)
+object IdentifiablePlaceIdSerializer : KSerializer<IdentifiablePlaceId> {
+    override val descriptor = PrimitiveSerialDescriptor("IdentifiablePlaceId", PrimitiveKind.STRING)
+
+    override fun deserialize(decoder: Decoder): IdentifiablePlaceId = PlaceId(decoder.decodeString())
+
+    override fun serialize(encoder: Encoder, value: IdentifiablePlaceId) {
+        encoder.encodeString(value.placeId)
     }
 }
 

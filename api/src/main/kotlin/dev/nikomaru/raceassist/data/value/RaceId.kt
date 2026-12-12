@@ -1,6 +1,10 @@
 package dev.nikomaru.raceassist.data.value
 
+import dev.nikomaru.raceassist.data.utils.IdentifiableRaceIdSerializer
+import kotlinx.serialization.Serializable
 
+// Stored as the plain id string, the format the race and result files have always used
+@Serializable(with = IdentifiableRaceIdSerializer::class)
 interface IdentifiableRaceId {
     val raceId: String
 }
