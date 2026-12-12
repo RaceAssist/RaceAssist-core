@@ -1,0 +1,11 @@
+{
+    "pages": [
+        "---[Rocket]はじめに---",
+        "index",
+        "...introduction",
+        "---[Settings]管理者向け---",
+        "...administrator",
+        "---[Code]開発者向け---",
+        "...developer"
+    ]
+}

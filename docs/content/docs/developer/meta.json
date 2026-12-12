@@ -1,0 +1,8 @@
+{
+    "title": "開発者向け",
+    "pages": [
+        "http-api",
+        "plugin-api",
+        "building"
+    ]
+}

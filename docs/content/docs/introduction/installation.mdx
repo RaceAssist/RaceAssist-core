@@ -1,0 +1,55 @@
+---
+title: 導入
+description: 必要環境と、RaceAssist をサーバーに導入する手順
+---
+
+## 必要環境
+
+| 項目 | バージョン | 備考 |
+|------|-----------|------|
+| サーバー | Paper 26.x | `paper-plugin.yml` の `api-version` は `26.2` です |
+| Java | 25 | Paper 26.x の要件です |
+| [Vault](https://github.com/MilkBowl/Vault) | 1.7 系 | 賭けと払い戻しに使います。Vault に対応した経済プラグインも必要です |
+| [MineAuth](https://github.com/morinoparty/MineAuth) | 1.0.3 | 任意。導入すると [HTTP API](/docs/developer/http-api) が有効になります。RaceAssist は MineAuth 1.0.3 の API でビルドしています |
+
+Vault と MineAuth はどちらも任意の依存関係として宣言しているため、なくても RaceAssist は起動します。
+ただし、経済プラグインがない状態では賭けと払い戻しが動きません。
+
+## インストール
+
+1. [GitHub の Releases](https://github.com/morinoparty/RaceAssist-core/releases) から RaceAssist の jar をダウンロードします。
+2. jar をサーバーの `plugins` フォルダに入れます。Vault・経済プラグイン・(使う場合は) MineAuth も同じフォルダに入れます。
+3. サーバーを起動します。
+
+初回起動時、jar に同梱していないライブラリ (Kotlin 標準ライブラリ、Exposed、Ktor クライアントなど) を Paper が Maven Central のミラーからダウンロードします。
+サーバーからインターネットに接続できる必要があります。
+
+起動に成功すると、サーバーのログに `command is registered` と出力されます。
+MineAuth を導入している場合は、続けて `HTTP API mounted at ...` と登録したエンドポイントの一覧が出力されます。
+
+## 作成されるファイル
+
+RaceAssist は `plugins/RaceAssist` に次のファイルとフォルダを作成します。
+
+| パス | 内容 |
+|------|------|
+| `config.json` | プラグインの設定。詳しくは [設定](/docs/administrator/configuration) を参照してください |
+| `RaceAssist.db` | 賭けの記録 (SQLite)。`config.json` で MySQL を指定した場合は作成しません |
+| `PlaceData/<競技場ID>.json` | 競技場 (コース) の設定 |
+| `RaceData/<レースID>.json` | レースの設定と賭けの設定 |
+| `result/<レースID>.json` | レースの結果 |
+| `horse/<馬のUUID>.json` | 記録した馬のデータ |
+| `lang/` | 翻訳ファイルを置くフォルダ |
+
+## 翻訳
+
+メッセージはプレイヤーのクライアントの言語で表示します。
+同梱している言語は `ja_JP` と `en_US` で、対応する翻訳がない言語では `ja_JP` を使います。
+
+`plugins/RaceAssist/lang` に `<ロケール>.properties` (例: `en_US.properties`) を置くと、同梱の翻訳の代わりにそのファイルを使います。
+翻訳は [Crowdin](https://crowdin.com/project/raceassist) でも受け付けています。
+
+## 次のステップ
+
+- [基本の考え方](/docs/introduction/concepts) で用語を確認します。
+- [レースを開催する](/docs/administrator/workflow) の手順に沿って、競技場とレースを作成します。

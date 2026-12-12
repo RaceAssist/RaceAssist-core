@@ -1,0 +1,80 @@
+---
+title: ソースからのビルド
+description: モジュール構成、ビルド、開発サーバー、ドキュメントの生成
+---
+
+## 必要環境
+
+| ツール | バージョン | 用途 |
+|--------|-----------|------|
+| Java | 25 (Temurin 推奨) | Gradle ビルド |
+| Node.js / pnpm | 26 以降 / 10 | ドキュメントのビルド |
+
+Gradle は同梱の Gradle Wrapper (`./gradlew`) を使います。
+
+## モジュール構成
+
+| モジュール | 内容 |
+|------------|------|
+| `api` | ほかのプラグインと共有する型 (ID、競技場・レース・賭けの設定、馬のデータ) とイベント |
+| `common` | Bukkit に依存しないコード (賭けのテーブル定義、`config.json` の型、エラー型) |
+| `paper` | Paper プラグイン本体 (コマンド、レースの判定、賭けの GUI、MineAuth 連携) |
+
+## ビルド
+
+```bash
+./gradlew build -x test
+```
+
+プラグインの jar は `paper/build/libs/paper-<バージョン>-all.jar` に出力されます。
+`api` と `common` のクラスはこの jar に含まれます。
+
+## 開発サーバーの起動
+
+```bash
+./gradlew :paper:runServer
+```
+
+Paper 26.3 と Vault をダウンロードして起動します。
+賭けを試す場合は、Vault に対応した経済プラグインを `paper/run/plugins` に追加してください。
+
+## 実行時ライブラリ
+
+jar には RaceAssist 自身のモジュール、cloud (コマンドフレームワーク)、Koin、InventoryFramework などだけを同梱します。
+それ以外のライブラリ (Kotlin 標準ライブラリ、Exposed、Ktor クライアント、kotlinx.serialization など) は、サーバーの起動時に Paper が Maven Central のミラーからダウンロードします。
+
+1. ビルド時に `generatePaperLibraries` タスクが、同梱しない依存関係の一覧を `paper-libraries.txt` として jar に含めます。
+2. サーバーの起動時に `RaceAssistLoader` (Paper のプラグインローダー) がこの一覧を読み、Paper の `MavenLibraryResolver` に取得させます。
+
+`RaceAssistLoader` は Kotlin 標準ライブラリより先に実行されるため、Java で書いています。
+
+## ドキュメント
+
+このドキュメントは `docs/` にある [Fumadocs](https://fumadocs.dev/) のサイトです。
+
+```bash
+cd docs
+pnpm install
+pnpm dev     # http://localhost:3000/docs で確認
+pnpm build   # 静的サイトを docs/out に出力
+```
+
+ページは `docs/content/docs` の MDX ファイルです。
+サイドバーの順番は各フォルダの `meta.json` で指定します。
+
+### API リファレンス (Dokka)
+
+```bash
+./gradlew dokkaGenerate
+```
+
+`api`・`common`・`paper` の API リファレンスを `docs/public/dokka` に出力します。
+このあとに `pnpm build` を実行すると、サイトの `/dokka/` に含まれます。
+
+### 公開
+
+`master` ブランチの `docs/` やソースコードが変わると、GitHub Actions の `deploy docs` ワークフローが Dokka とサイトをビルドし、GitHub Pages に公開します。
+
+## ライセンスヘッダー
+
+ソースファイルの先頭には GPL-3.0 のライセンスヘッダーを付けています。新しいファイルにも同じヘッダーを付けてください。
