@@ -1,16 +1,16 @@
 [versions]
-paper = "26.3.build.244-stable"
-kotlin = "2.4.21"
+paper = "26.3.build.273-stable"
+kotlin = "2.5.0"
 mccoroutine = "2.23.0"
 cloud = "2.2.0-SNAPSHOT"
 cloudPaper = "2.1.0-SNAPSHOT"
 koin = "4.2.2"
 coroutine = "1.11.0"
-serialization = "1.12.0"
-ktor = "2.3.12"
-exposed = "0.53.0"
+serialization = "1.13.0"
+ktor = "3.6.2"
+exposed = "1.6.1"
 inventoryFramework = "0.12.2"
-kotlinResult = "2.0.0"
+kotlinResult = "2.3.1"
 vault = "1.7.1"
 jsonSimple = "1.1.1"
 mineauth = "1.0.3"
@@ -60,11 +60,11 @@ kotlin-result = { group = "com.michael-bull.kotlin-result", name = "kotlin-resul
 
 [plugins]
 run-paper = { id = "xyz.jpenilla.run-paper", version = "3.1.0" }
-resource-factory = { id = "xyz.jpenilla.resource-factory", version = "1.4.0" }
+resource-factory = { id = "xyz.jpenilla.resource-factory", version = "1.5.0" }
 shadow = { id = "com.gradleup.shadow", version = "9.6.1" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
-dokka = { id = "org.jetbrains.dokka", version = "2.3.0" }
+dokka = { id = "org.jetbrains.dokka", version = "2.3.1" }
 
 [bundles]
 commands-paper = ["cloud", "cloudPaper", "cloud-annotations", "cloud-kotlin-coroutines-annotations", "cloud-minecraft-extras"]
