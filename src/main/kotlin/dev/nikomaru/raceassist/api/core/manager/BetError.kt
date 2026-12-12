@@ -15,11 +15,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package dev.nikomaru.raceassist.data.database
+package dev.nikomaru.raceassist.api.core.manager
 
-import org.jetbrains.exposed.sql.Table
-
-object UserAuthData : Table() {
-    val uuid = varchar("UUID", 40)
-    val hashedPassword = varchar("PASSWORD", 256)
+enum class BetError {
+    NO_MONEY, NOT_AVAILABLE,
 }

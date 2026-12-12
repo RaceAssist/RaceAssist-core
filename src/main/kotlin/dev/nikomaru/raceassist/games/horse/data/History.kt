@@ -15,19 +15,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package dev.nikomaru.raceassist.event.web
+package dev.nikomaru.raceassist.games.horse.data
 
-import dev.nikomaru.raceassist.event.LogDataType
-import org.bukkit.OfflinePlayer
-import org.bukkit.event.Event
-import org.bukkit.event.HandlerList
+import kotlinx.serialization.Serializable
 
-class WebAccountCreateEvent(val type: LogDataType, val executor: OfflinePlayer) : Event(true) {
-    override fun getHandlers(): HandlerList {
-        return HANDLER_LIST
-    }
 
-    companion object {
-        private val HANDLER_LIST = HandlerList()
-    }
-}
+@Serializable
+data class History(val raceId: String, val rank: Int)

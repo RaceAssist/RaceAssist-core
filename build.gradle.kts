@@ -17,13 +17,11 @@ version = "1.0-SNAPSHOT"
 
 repositories {
     mavenCentral()
-    maven("https://papermc.io/repo/repository/maven-public/")
+    maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://oss.sonatype.org/content/groups/public/")
     maven("https://oss.sonatype.org/content/repositories/snapshots/")
     maven("https://jitpack.io")
     maven("https://plugins.gradle.org/m2/")
-    maven("https://repo.incendo.org/content/repositories/snapshots")
-    maven("https://repo.dmulloy2.net/repository/public/")
 }
 
 
@@ -34,7 +32,6 @@ dependencies {
     compileOnly(libs.paper.api)
 
     compileOnly(libs.vault.api)
-    compileOnly(libs.protocol.lib)
 
     implementation(libs.bundles.command)
 
@@ -43,7 +40,6 @@ dependencies {
     implementation(libs.sqlite.jdbc)
 
     implementation(libs.bundles.ktor.client)
-    implementation(libs.bundles.ktor.server)
 
     implementation(libs.bundles.exposed)
 
@@ -104,8 +100,6 @@ tasks {
         val plugins = runPaper.downloadPluginsSpec {
             //Vault
             url("https://github.com/MilkBowl/Vault/releases/download/1.7.3/Vault.jar")
-            //ProtocolLib
-            url("https://ci.dmulloy2.net/job/ProtocolLib/lastBuild/artifact/build/libs/ProtocolLib.jar")
         }
         downloadPlugins {
             downloadPlugins.from(plugins)
@@ -124,7 +118,7 @@ sourceSets.main {
             main = "$group.RaceAssist"
             apiVersion = "1.20"
             libraries = libs.bundles.coroutines.asString()
-            softDepend = listOf("Vault", "ProtocolLib")
+            softDepend = listOf("Vault")
             permissions {
                 register("raceassist.admin") {
                     default = Permission.Default.OP
@@ -149,7 +143,6 @@ sourceSets.main {
                         "raceassist.commands.place.reverse",
                         "raceassist.commands.bet.revert.jockey",
                         "raceassist.commands.reload",
-                        "raceassist.commands.web",
                         "raceassist.commands.place.set",
                         "raceassist.commands.player.delete",
                         "raceassist.commands.player.list",
@@ -175,7 +168,6 @@ sourceSets.main {
                         "raceassist.commands.audience.join",
                         "raceassist.commands.audience.leave",
                         "raceassist.commands.bet.open",
-                        "raceassist.commands.web",
                         "raceassist.commands.horse.ownerdelete",
                     )
                 }

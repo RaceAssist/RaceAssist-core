@@ -24,7 +24,7 @@ import dev.nikomaru.raceassist.games.horse.data.HorseData
 import dev.nikomaru.raceassist.utils.Utils
 import dev.nikomaru.raceassist.utils.Utils.toPlainText
 import dev.nikomaru.raceassist.utils.coroutines.async
-import dev.nikomaru.raceassist.web.data.History
+import dev.nikomaru.raceassist.games.horse.data.History
 import io.ktor.client.request.*
 import io.ktor.http.*
 import kotlinx.coroutines.Dispatchers

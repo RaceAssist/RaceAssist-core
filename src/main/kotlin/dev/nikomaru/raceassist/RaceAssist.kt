@@ -22,10 +22,7 @@ import cloud.commandframework.execution.AsynchronousCommandExecutionCoordinator
 import cloud.commandframework.kotlin.coroutines.annotations.installCoroutineSupport
 import cloud.commandframework.meta.SimpleCommandMeta
 import cloud.commandframework.paper.PaperCommandManager
-import com.comphenix.protocol.ProtocolLibrary
-import com.comphenix.protocol.ProtocolManager
 import com.github.shynixn.mccoroutine.bukkit.SuspendingJavaPlugin
-import com.github.shynixn.mccoroutine.bukkit.launch
 import com.github.shynixn.mccoroutine.bukkit.registerSuspendingEvents
 import dev.nikomaru.raceassist.api.VaultAPI
 import dev.nikomaru.raceassist.api.core.PlaceType
@@ -38,7 +35,6 @@ import dev.nikomaru.raceassist.commands.audience.AudienceLeaveCommand
 import dev.nikomaru.raceassist.commands.audience.AudienceListCommand
 import dev.nikomaru.raceassist.games.bet.commands.*
 import dev.nikomaru.raceassist.data.database.BetList
-import dev.nikomaru.raceassist.data.database.UserAuthData
 import dev.nikomaru.raceassist.data.files.RaceUtils
 import dev.nikomaru.raceassist.utils.files.Config
 import dev.nikomaru.raceassist.commands.horse.HorseDetectCommand
@@ -74,11 +70,7 @@ import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
 import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
 import dev.nikomaru.raceassist.utils.Utils
 import dev.nikomaru.raceassist.utils.Utils.client
-import dev.nikomaru.raceassist.utils.coroutines.DispatcherContainer.async
-import dev.nikomaru.raceassist.utils.coroutines.async
-import dev.nikomaru.raceassist.web.api.WebAPI
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import org.bukkit.Server
 import org.bukkit.command.CommandSender
@@ -97,7 +89,6 @@ open class RaceAssist : SuspendingJavaPlugin(), RaceAssistAPI, KoinComponent {
 
     val plugin: RaceAssist by inject()
     private val injectServer: Server by inject()
-    private var webServerIsStarted = false
 
     override suspend fun onEnableAsync() {
         // Plugin startup logic
@@ -109,16 +100,12 @@ open class RaceAssist : SuspendingJavaPlugin(), RaceAssistAPI, KoinComponent {
         VaultAPI.setupEconomy()
         Lang.load()
         loadResources()
-        settingWebAPI()
         registerEvents()
     }
 
 
     override suspend fun onDisableAsync() {
         // Plugin shutdown logic
-        if (webServerIsStarted) {
-            WebAPI.stopServer()
-        }
         client.close()
     }
 
@@ -126,33 +113,11 @@ open class RaceAssist : SuspendingJavaPlugin(), RaceAssistAPI, KoinComponent {
         val appModule = module {
             single<RaceAssist> { this@RaceAssist }
             single<Server> { server }
-            single<ProtocolManager> { ProtocolLibrary.getProtocolManager() }
         }
 
         GlobalContext.getOrNull() ?: GlobalContext.startKoin {
             modules(appModule)
         }
-    }
-
-    fun settingWebAPI() {
-        if (Config.config.webAPI == null) {
-            plugin.logger.warning("WebAPIが設定されていないため、WebAPIを起動できません。")
-            return
-        }
-
-        if (Config.config.mySQL == null) {
-            plugin.logger.warning("MySQLが設定されていないため、WebAPIを起動できません。")
-            return
-        }
-
-        webServerIsStarted = true
-        launch {
-            async(Dispatchers.async) {
-                WebAPI.settingServer()
-                WebAPI.startServer()
-            }
-        }
-
     }
 
     private suspend fun loadResources() {
@@ -179,7 +144,7 @@ open class RaceAssist : SuspendingJavaPlugin(), RaceAssistAPI, KoinComponent {
             )
 
             transaction {
-                SchemaUtils.create(BetList, UserAuthData)
+                SchemaUtils.create(BetList)
             }
         } else {
             Database.connect(
@@ -307,12 +272,6 @@ open class RaceAssist : SuspendingJavaPlugin(), RaceAssistAPI, KoinComponent {
     override fun getRaceManager(raceId: IdentifiableRaceId): RaceManager? {
         if (!RaceUtils.existsRace(raceId)) return null
         return RaceManager(raceId)
-    }
-
-    override fun getWebManager(): WebManager? {
-        if (Config.config.webAPI == null) return null
-
-        return WebManager()
     }
 
     override fun getDataManager(): DataManager {

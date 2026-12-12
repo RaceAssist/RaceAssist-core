@@ -29,7 +29,6 @@ import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
 import dev.nikomaru.raceassist.event.LogDataType
 import dev.nikomaru.raceassist.event.bet.BetEvent
 import dev.nikomaru.raceassist.utils.lang.Lang
-import dev.nikomaru.raceassist.web.api.BetError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext

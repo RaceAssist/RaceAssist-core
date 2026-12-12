@@ -23,7 +23,6 @@ import kotlinx.serialization.json.Json
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.io.File
-import dev.nikomaru.raceassist.web.api.WebAPI
 
 object Config : KoinComponent {
     val plugin: RaceAssist by inject()
@@ -42,10 +41,6 @@ object Config : KoinComponent {
     @OptIn(ExperimentalSerializationApi::class)
     fun reload() {
         load()
-        if (config.webAPI != null) {
-            WebAPI.stopServer()
-            plugin.settingWebAPI()
-        }
     }
 
     @ExperimentalSerializationApi
@@ -56,7 +51,7 @@ object Config : KoinComponent {
 
         val discordWebHook = DiscordWebHook(arrayListOf(), arrayListOf(), arrayListOf(), arrayListOf(), arrayListOf())
         val recordHorse = RecordHorse(13.5, 3.8)
-        val webAPI = WebAPI(8080, null, null, arrayListOf(), null)
+        val webAPI = WebAPI(arrayListOf(), null)
         val configData =
             ConfigData(VERSION, 40, 200, discordWebHook, recordHorse, webAPI, 600000, null)
 

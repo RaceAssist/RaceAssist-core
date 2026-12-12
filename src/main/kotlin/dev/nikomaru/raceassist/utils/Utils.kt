@@ -41,8 +41,6 @@ import org.bukkit.entity.Player
 import java.awt.image.BufferedImage
 import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
-import java.math.BigInteger
-import java.security.MessageDigest
 import java.util.*
 import javax.imageio.ImageIO
 import kotlin.math.abs
@@ -222,12 +220,6 @@ object Utils {
 
     fun UUID.toOfflinePlayer(): OfflinePlayer {
         return Bukkit.getOfflinePlayer(this)
-    }
-
-    fun passwordHash(string: String): String {
-        val sha3 = MessageDigest.getInstance("SHA3-256")
-        val sha3Result = sha3.digest(string.toByteArray())
-        return String.format("%040x", BigInteger(1, sha3Result))
     }
 
     fun UUID.toLivingHorse(): Horse? {
