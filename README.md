@@ -22,7 +22,7 @@ Minecraft（Paper）上で競馬をはじめとする各種レースを運営で
 
 ## ドキュメント
 
-詳細なガイドおよびリファレンスは [ドキュメントサイト（Fumadocs）](https://morinoparty.github.io/RaceAssist-core/) を参照してください。
+詳細なガイドおよびリファレンスは [ドキュメントサイト（Fumadocs）](https://race-assist.plugin.morino.party/) を参照してください。
 
 - **introduction**: 概要・導入
 - **administrator**: `commands` / `configuration` / `permissions` / `workflow`
