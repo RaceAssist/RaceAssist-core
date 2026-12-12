@@ -21,13 +21,11 @@ kotlinx-serialization = "1.7.1"
 kotlin-result = "2.0.0"
 gson = "2.11.0"
 koin-core = "3.5.6"
-protocolLibVersion = "5.3.0"
 vault = "1.7.1"
 
 [libraries]
 paper-api = { group = "io.papermc.paper", name = "paper-api", version.ref = "paper" }
 vault-api = { group = "com.github.MilkBowl", name = "vaultAPI", version.ref = "vault" }
-protocol-lib = { group = "com.comphenix.protocol", name = "ProtocolLib", version.ref = "protocolLibVersion" }
 cloud-core = { group = "cloud.commandframework", name = "cloud-core", version.ref = "cloud" }
 cloud-kotlin-extension = { group = "cloud.commandframework", name = "cloud-kotlin-extensions", version.ref = "cloud" }
 cloud-paper = { group = "cloud.commandframework", name = "cloud-paper", version.ref = "cloud" }

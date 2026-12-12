@@ -22,7 +22,6 @@ repositories {
     maven("https://oss.sonatype.org/content/repositories/snapshots/")
     maven("https://jitpack.io")
     maven("https://plugins.gradle.org/m2/")
-    maven("https://repo.dmulloy2.net/repository/public/")
 }
 
 
@@ -33,7 +32,6 @@ dependencies {
     compileOnly(libs.paper.api)
 
     compileOnly(libs.vault.api)
-    compileOnly(libs.protocol.lib)
 
     implementation(libs.bundles.command)
 
@@ -103,8 +101,6 @@ tasks {
         val plugins = runPaper.downloadPluginsSpec {
             //Vault
             url("https://github.com/MilkBowl/Vault/releases/download/1.7.3/Vault.jar")
-            //ProtocolLib
-            url("https://ci.dmulloy2.net/job/ProtocolLib/lastBuild/artifact/build/libs/ProtocolLib.jar")
         }
         downloadPlugins {
             downloadPlugins.from(plugins)
@@ -123,7 +119,7 @@ sourceSets.main {
             main = "$group.RaceAssist"
             apiVersion = "1.20"
             libraries = libs.bundles.coroutines.asString()
-            softDepend = listOf("Vault", "ProtocolLib")
+            softDepend = listOf("Vault")
             permissions {
                 register("raceassist.admin") {
                     default = Permission.Default.OP
