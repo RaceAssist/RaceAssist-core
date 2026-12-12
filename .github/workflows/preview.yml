@@ -1,0 +1,210 @@
+name: preview.yml
+on:
+  pull_request:
+    types: [opened, synchronize, closed]
+  workflow_dispatch:
+
+permissions:
+  pull-requests: write
+  contents: read
+  id-token: write
+  attestations: write
+
+env:
+  AWS_EC2_METADATA_DISABLED: true
+  AWS_REGION: ${{ secrets.MORINOPARTY_CI_AWS_REGION }}
+  AWS_CLI_FILE_ENCODING: UTF-8
+  AWS_DEFAULT_S3_SIGNATURE_VERSION: s3v4
+  S3_UPLOAD_BUCKET: ${{ secrets.MORINOPARTY_CI_S3_UPLOAD_BUCKET }}
+  S3_ENDPOINT: ${{ secrets.MORINOPARTY_CI_S3_ENDPOINT }}
+  S3_PUBLIC_URL: ${{ secrets.MORINOPARTY_CI_S3_PUBLIC_URL }}
+  PROJECT_NAME: RaceAssist
+
+jobs:
+  # Shared first step: the short commit SHA
+  setup:
+    if: ${{ github.event.action != 'closed' }}
+    runs-on: ubuntu-latest
+    outputs:
+      commit_sha: ${{ steps.vars.outputs.commit_sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set short git commit SHA
+        id: vars
+        run: |
+          calculatedSha=$(git rev-parse --short HEAD)
+          echo "commit_sha=$calculatedSha" >> "$GITHUB_OUTPUT"
+
+  # Gradle build
+  build-gradle:
+    needs: setup
+    runs-on: ubuntu-latest
+    outputs:
+      test_total: ${{ steps.publish-test-results.outputs.total }}
+      test_passed: ${{ steps.publish-test-results.outputs.passed }}
+      test_skipped: ${{ steps.publish-test-results.outputs.skipped }}
+      test_failed: ${{ steps.publish-test-results.outputs.failed }}
+    env:
+      COMMIT_SHORT_SHA: ${{ needs.setup.outputs.commit_sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+
+      # Gradle caching through setup-gradle
+      - uses: gradle/actions/setup-gradle@8379f6a1328ee0e06e2bb424dadb7b159856a326 # v4.4.0
+        with:
+          # Key that encrypts the saved configuration cache (without it the configuration cache is not saved)
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
+
+      - name: Change wrapper permissions
+        run: chmod +x ./gradlew
+
+      - name: Change plugin version
+        run: |
+          sed -i "s/VersionPlaceholder/${COMMIT_SHORT_SHA}/" ./gradle.properties
+
+      - name: Build with Gradle
+        continue-on-error: true
+        run: ./gradlew build
+
+      - name: Publish test results
+        id: publish-test-results
+        uses: mikepenz/action-junit-report@e08919a3b1fb83a78393dfb775a9c37f17d8eea6 # v6.0.1
+        if: success() || failure()
+        with:
+          report_paths: './**/build/test-results/test/TEST-*.xml'
+
+      - name: Prepare Gradle artifacts
+        run: |
+          mkdir -p ./gradle-artifacts/jars
+          mv ./paper/build/libs/paper-*-all.jar "./gradle-artifacts/jars/${PROJECT_NAME}-paper-${COMMIT_SHORT_SHA}.jar"
+          # Move the main jar only, not a sources jar
+          api_jar=$(find ./api/build/libs/ -name "api-*.jar" ! -name "*-sources.jar" | head -1)
+          mv "$api_jar" "./gradle-artifacts/jars/${PROJECT_NAME}-api-${COMMIT_SHORT_SHA}.jar"
+
+      # Sign with GitHub Attestations
+      - name: Attest JAR artifacts
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: './gradle-artifacts/jars/*.jar'
+
+      - name: Upload Gradle artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gradle-artifacts
+          path: ./gradle-artifacts
+          retention-days: 1
+
+  # Upload the jars to S3
+  upload-s3:
+    needs: [setup, build-gradle]
+    # Dependabot runs do not receive Actions secrets, so skip this secrets-dependent job.
+    if: ${{ github.actor != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    env:
+      COMMIT_SHORT_SHA: ${{ needs.setup.outputs.commit_sha }}
+      # Only this upload job gets the write credentials (the build job runs the pull request's code)
+      AWS_ACCESS_KEY_ID: ${{ secrets.MORINOPARTY_CI_AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.MORINOPARTY_CI_AWS_SECRET_ACCESS_KEY }}
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: gradle-artifacts
+          path: ./artifacts/gradle-artifacts
+
+      - name: Upload to S3
+        run: |
+          # Stop when a secret is empty instead of uploading to a wrong key or posting broken URLs
+          for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_REGION S3_ENDPOINT S3_UPLOAD_BUCKET S3_PUBLIC_URL; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is empty (check the MORINOPARTY_CI_* organization secrets)"
+              exit 1
+            fi
+          done
+
+          aws s3 cp ./artifacts/gradle-artifacts/jars "s3://${S3_UPLOAD_BUCKET}/${PROJECT_NAME}/${COMMIT_SHORT_SHA}/jars" \
+            --endpoint-url "${S3_ENDPOINT}" --only-show-errors --recursive
+          echo "S3 upload completed"
+
+  # Pull request comment
+  comment:
+    needs: [setup, build-gradle, upload-s3]
+    runs-on: ubuntu-latest
+    if: ${{ github.event.action == 'opened' || github.event.action == 'synchronize' }}
+    env:
+      COMMIT_SHORT_SHA: ${{ needs.setup.outputs.commit_sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Download JAR artifacts for comment generation
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: gradle-artifacts
+          path: ./artifacts/gradle-artifacts
+
+      # Sizes of the jars listed in the comment
+      - name: Get JAR sizes
+        id: jar-sizes
+        run: |
+          # Bytes in a readable unit (MB from 1 MiB, KB below)
+          human_size() {
+            local bytes
+            bytes=$(stat -c %s "$1")
+            if [ "$bytes" -ge 1048576 ]; then
+              awk -v b="$bytes" 'BEGIN { printf "%.1f MB", b / 1048576 }'
+            else
+              awk -v b="$bytes" 'BEGIN { printf "%.1f KB", b / 1024 }'
+            fi
+          }
+          JARS=./artifacts/gradle-artifacts/jars
+          echo "paper=$(human_size "$JARS/${PROJECT_NAME}-paper-${COMMIT_SHORT_SHA}.jar")" >> "$GITHUB_OUTPUT"
+          echo "api=$(human_size "$JARS/${PROJECT_NAME}-api-${COMMIT_SHORT_SHA}.jar")" >> "$GITHUB_OUTPUT"
+
+      - name: Get limit time
+        run: |
+          # The bucket deletes objects 3 days after upload
+          limit_time=$(date -d "3 days" +%Y-%m-%d)
+          echo "LIMIT_TIME=$limit_time" >> "$GITHUB_ENV"
+
+      - name: Create comment file
+        env:
+          JAR_DOWNLOAD_BASE: "${{ env.S3_PUBLIC_URL }}/${{ env.PROJECT_NAME }}/${{ env.COMMIT_SHORT_SHA }}/jars"
+          REPOSITORY_NAME: ${{ github.event.repository.name }}
+          PAPER_SIZE: ${{ steps.jar-sizes.outputs.paper }}
+          API_SIZE: ${{ steps.jar-sizes.outputs.api }}
+          TEST_TOTAL: ${{ needs.build-gradle.outputs.test_total }}
+          TEST_PASSED: ${{ needs.build-gradle.outputs.test_passed }}
+          TEST_SKIPPED: ${{ needs.build-gradle.outputs.test_skipped }}
+          TEST_FAILED: ${{ needs.build-gradle.outputs.test_failed }}
+        run: |
+          PAPER_JAR="${PROJECT_NAME}-paper-${COMMIT_SHORT_SHA}.jar"
+          API_JAR="${PROJECT_NAME}-api-${COMMIT_SHORT_SHA}.jar"
+          cat << EOF > comment.md
+          ## 🚀 Preview of ${REPOSITORY_NAME}
+
+          ### 📦 Preview JARs
+          Available for 3 days (until $LIMIT_TIME)
+          | Artifact | Download | Size |
+          |----------|----------|------|
+          | Paper | [${PAPER_JAR}]($JAR_DOWNLOAD_BASE/${PAPER_JAR}) | ${PAPER_SIZE} |
+          | API | [${API_JAR}]($JAR_DOWNLOAD_BASE/${API_JAR}) | ${API_SIZE} |
+
+          > 📜 **Attestation**: \`gh attestation verify <jar-file> --owner morinoparty\`
+
+          ### 🧪 Test Summary
+          | Tests | Passed | Skipped | Failed |
+          |-------|--------|---------|--------|
+          | ${TEST_TOTAL} | ${TEST_PASSED} ✅ | ${TEST_SKIPPED} ⏭️ | ${TEST_FAILED} ❌ |
+          EOF
+
+      - name: Create PR comment
+        run: gh pr comment "${{ github.event.number }}" --body-file comment.md
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
