@@ -1,0 +1,9 @@
+{
+    "title": "管理者向け",
+    "pages": [
+        "workflow",
+        "commands",
+        "permissions",
+        "configuration"
+    ]
+}

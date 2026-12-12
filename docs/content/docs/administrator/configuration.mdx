@@ -1,0 +1,122 @@
+---
+title: 設定
+description: config.json の項目と、RaceAssist が保存するデータ
+---
+
+設定は `plugins/RaceAssist/config.json` に書きます。
+初回起動時に既定値で作成され、`/ra reload` で再読み込みできます。
+
+:::warning
+`version` が `2.0.0` と異なる場合、起動時に `config.json` を既定値で上書きします。
+`version` の値は変更しないでください。
+:::
+
+## 既定値
+
+```json title="config.json"
+{
+    "version": "2.0.0",
+    "threshold": 40,
+    "delay": 200,
+    "discordWebHook": {
+        "race": [],
+        "bet": [],
+        "place": [],
+        "horse": [],
+        "web": []
+    },
+    "recordHorse": {
+        "minSpeed": 13.5,
+        "minJump": 3.8
+    },
+    "webAPI": {
+        "recordUrl": []
+    },
+    "raceLimitMilliSecond": 600000,
+    "mySQL": null
+}
+```
+
+## 項目
+
+| キー | 型 | 既定値 | 説明 |
+|------|----|--------|------|
+| `version` | 文字列 | `"2.0.0"` | 設定ファイルの形式のバージョンです。変更しないでください |
+| `threshold` | 整数 | `40` | 周回の判定に使う角度の幅 (度) です。ゴールの向きの前後この範囲で角度が切り替わったときに 1 周と数えます |
+| `delay` | 整数 | `200` | レース中に騎手の位置を判定して順位を表示し直す間隔 (ミリ秒) です |
+| `discordWebHook.race` | 文字列の配列 | `[]` | レースの結果を送る Discord の Webhook URL です |
+| `discordWebHook.bet` / `place` / `horse` / `web` | 文字列の配列 | `[]` | 現在のバージョンでは使っていません |
+| `recordHorse.minSpeed` | 小数 | `13.5` | 馬を記録する速さの基準 (ブロック/秒) です |
+| `recordHorse.minJump` | 小数 | `3.8` | 馬を記録するジャンプの高さの基準 (ブロック) です。速さとジャンプのどちらかが基準以上なら記録します |
+| `webAPI` | オブジェクト | 下記 | 外部の記録サーバーへの送信設定です。省略できます |
+| `webAPI.recordUrl` | 配列 | `[]` | 記録サーバーの一覧です。下記を参照してください |
+| `webAPI.webPage` | 文字列 | なし | 記録を閲覧する Web ページの URL です。馬を記録したときのメッセージに `<webPage>/horse/<馬のUUID>` へのリンクを付けます |
+| `raceLimitMilliSecond` | 整数 | `600000` | レースの制限時間 (ミリ秒) です。過ぎるとレースを中断します |
+| `mySQL` | オブジェクト | `null` | 賭けの記録を保存する MySQL の接続先です。`null` の場合は `RaceAssist.db` (SQLite) を使います |
+
+### webAPI.recordUrl
+
+レースや競技場、馬、結果のデータが変わるたびに、各サーバーへ JSON を POST します。
+リクエストには `name` と `password` による Basic 認証を付けます。
+
+| キー | 説明 |
+|------|------|
+| `url` | 送信先のベース URL |
+| `name` | Basic 認証のユーザー名 |
+| `password` | Basic 認証のパスワード |
+
+送信先のパスは次のとおりです。
+
+| データ | パス |
+|--------|------|
+| レースの設定 | `<url>/race/<レースID>` |
+| 競技場の設定 | `<url>/place/<競技場ID>` |
+| 馬のデータ | `<url>/v1/horse/push/<馬のUUID>` |
+| レースの結果 | `<url>/v1/result/push/<レースID>` |
+
+```json title="config.json (抜粋)"
+"webAPI": {
+    "recordUrl": [
+        { "url": "https://records.example.com/", "name": "raceassist", "password": "change-me" }
+    ],
+    "webPage": "https://records.example.com/"
+}
+```
+
+:::note
+Web からレースの情報を取得したり賭けたりする機能は、MineAuth 経由の [HTTP API](/docs/developer/http-api) が提供します。
+`webAPI` は RaceAssist から外部のサーバーへデータを送る設定で、HTTP API とは関係ありません。
+:::
+
+### mySQL
+
+| キー | 説明 |
+|------|------|
+| `url` | `ホスト:ポート/データベース名` (先頭に `jdbc:mysql://` を付けて接続します) |
+| `username` | ユーザー名 |
+| `password` | パスワード |
+
+```json title="config.json (抜粋)"
+"mySQL": {
+    "url": "localhost:3306/raceassist",
+    "username": "raceassist",
+    "password": "change-me"
+}
+```
+
+MySQL と SQLite の JDBC ドライバーは Paper に含まれているものを使います。
+データベースを切り替えても、既存の賭けの記録は移行しません。
+
+## データファイル
+
+競技場とレースの設定はデータベースではなく JSON ファイルに保存します。
+
+| パス | 内容 |
+|------|------|
+| `PlaceData/<競技場ID>.json` | 競技場の設定 (種類、内周と外周の頂点、中心点、ゴールの向き、オーナーとスタッフ) |
+| `RaceData/<レースID>.json` | レースの設定 (競技場、騎手、周回数、置き換え、馬、オーナーとスタッフ、賭けの設定とプールの残高) |
+| `result/<レースID>.json` | 最後に行ったレースの結果 |
+| `horse/<馬のUUID>.json` | 記録した馬のデータ |
+| `RaceAssist.db` | 賭けの記録 (SQLite を使う場合) |
+
+ファイルを直接編集する場合は、サーバーを停止してから行ってください。

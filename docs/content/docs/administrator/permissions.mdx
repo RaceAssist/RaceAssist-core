@@ -1,0 +1,103 @@
+---
+title: 権限
+description: 権限グループ raceassist.admin / raceassist.user と各コマンドの権限ノード
+---
+
+RaceAssist は 2 つの権限グループを用意しています。
+各コマンドに必要な権限ノードは [コマンド](/docs/administrator/commands) を参照してください。
+
+:::note
+権限ノードを持っていても、レースや競技場を操作するコマンドは、実行者がそのレース (または競技場) のオーナーかスタッフであることも確認します。
+:::
+
+## raceassist.user
+
+既定値: すべてのプレイヤー (`true`)
+
+一般のプレイヤー向けのグループです。次の権限を含みます。
+
+| 権限ノード | 使えるコマンド |
+|------------|----------------|
+| `raceassist.commands.audience.join` | `/ra audience join` |
+| `raceassist.commands.audience.leave` | `/ra audience leave` |
+| `raceassist.commands.bet.open` | `/ra bet open` |
+| `raceassist.commands.horse.ownerdelete` | `/ra horse ownerDelete` |
+
+## raceassist.admin
+
+既定値: OP (`op`)
+
+レースを運営するプレイヤー向けのグループです。次の権限を含みます。
+
+| 権限ノード | 使えるコマンド |
+|------------|----------------|
+| `raceassist.commands.reload` | `/ra reload` |
+| `raceassist.commands.place.reverse` | `/ra place create`、`/ra place reverse` |
+| `raceassist.commands.place.set` | `/ra place set` |
+| `raceassist.commands.place.finish` | `/ra place finish` |
+| `raceassist.commands.place.central` | `/ra place central` |
+| `raceassist.commands.place.degree` | `/ra place degree` |
+| `raceassist.commands.setting.create` | `/ra setting create` |
+| `raceassist.commands.setting.copy` | `/ra setting copy` |
+| `raceassist.commands.setting.delete` | `/ra setting delete` |
+| `raceassist.commands.setting.view` | `/ra setting view` |
+| `raceassist.commands.setting.staff` | `/ra setting staff ...` |
+| `raceassist.commands.player.add` | `/ra player add` |
+| `raceassist.commands.player.remove` | `/ra player remove` |
+| `raceassist.commands.player.delete` | `/ra player delete` |
+| `raceassist.commands.player.list` | `/ra player list` |
+| `raceassist.commands.player.replacement` | `/ra player replacement ...` |
+| `raceassist.commands.race.start` | `/ra race start` |
+| `raceassist.commands.race.stop` | `/ra race stop` |
+| `raceassist.commands.race.debug` | `/ra race debug` |
+| `raceassist.commands.race.horse` | `/ra race horse ...` |
+| `raceassist.commands.bet.open` | `/ra bet open` |
+| `raceassist.commands.bet.can` | `/ra bet can` |
+| `raceassist.commands.bet.unit` | `/ra bet unit` |
+| `raceassist.commands.bet.rate` | `/ra bet rate` |
+| `raceassist.commands.bet.list` | `/ra bet list` |
+| `raceassist.commands.bet.delete` | `/ra bet delete` |
+| `raceassist.commands.bet.return.jockey` | `/ra bet pay` |
+| `raceassist.commands.bet.revert.all` | `/ra bet revert all` |
+| `raceassist.commands.bet.revert.row` | `/ra bet revert row` |
+| `raceassist.commands.bet.revert.jockey` | `/ra bet revert player` |
+| `raceassist.commands.audience.join` | `/ra audience join` |
+| `raceassist.commands.audience.leave` | `/ra audience leave` |
+| `raceassist.commands.audience.list` | `/ra audience list` |
+| `raceassist.commands.horse.ownerdelete` | `/ra horse ownerDelete` |
+
+このほか、どのコマンドにも使われていない `raceassist.commands.bet.sheet`、`raceassist.commands.place.lap`、`raceassist.command.help` も含みます。
+
+### raceassist.admin に含まれない権限
+
+次の権限ノードは `raceassist.admin` に含まれていません。
+`paper-plugin.yml` に登録していない権限ノードは Paper の既定で OP だけが持つため、OP 以外のプレイヤーに使わせる場合は個別に付与してください。
+
+| 権限ノード | 使えるコマンド |
+|------------|----------------|
+| `raceassist.commands.place.staff` | `/ra place staff ...` |
+| `raceassist.commands.setting.lap` | `/ra setting lap` |
+| `raceassist.commands.setting.placeId` | `/ra setting placeId` |
+| `raceassist.commands.setting.replacement` | `/ra setting replacement ...` |
+| `raceassist.commands.place.convert` | `/ra place convert` (未実装) |
+
+## 権限ノードのないコマンド
+
+次のコマンドには権限ノードがなく、だれでも実行できます。
+
+- `/ra help`
+- `/ra horse detect`
+- `/ra race stopPayment` (レースのオーナーかスタッフのみ実行できます)
+- `/ra-test display` (何もしません)
+
+## HTTP API の権限
+
+MineAuth 経由の [HTTP API](/docs/developer/http-api) は、ゲーム内の同じ操作と同じ権限ノードを確認します。
+
+| エンドポイント | 権限ノード | 既定値 |
+|----------------|------------|--------|
+| `POST /races/{raceId}/bets` | `raceassist.commands.bet.open` | すべてのプレイヤー |
+| `GET /races/{raceId}/bets` | `raceassist.commands.bet.list` | OP |
+
+HTTP API はオフラインのプレイヤーの権限も確認するため、この 2 つの権限ノードは既定値を付けて登録しています。
+オフラインのプレイヤーの権限の扱いは MineAuth のドキュメントを参照してください。

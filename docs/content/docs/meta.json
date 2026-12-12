@@ -2,6 +2,8 @@
     "pages": [
         "---[Rocket]はじめに---",
         "index",
-        "...introduction"
+        "...introduction",
+        "---[Settings]管理者向け---",
+        "...administrator"
     ]
 }
