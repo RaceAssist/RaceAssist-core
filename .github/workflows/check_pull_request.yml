@@ -1,12 +1,15 @@
 name: Check pull request
 
 on:
-  workflow_dispatch:
   pull_request:
+  # Build on master as well so the Gradle caches (dependencies and build cache) are saved for pull requests to read
+  push:
+    branches: [ master ]
 
 
 permissions:
   statuses: write
+  contents: read
 
 jobs:
   build:
@@ -14,24 +17,57 @@ jobs:
 
     steps:
       - name: Set commit status as pending
+        if: github.event_name == 'pull_request'
         uses: myrotvorets/set-commit-status-action@master
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           status: pending
           context: Check pull request
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
         with:
           distribution: 'temurin'
           java-version: '25'
-          cache: 'gradle'
+
+      # Gradle caching through setup-gradle
+      - uses: gradle/actions/setup-gradle@8379f6a1328ee0e06e2bb424dadb7b159856a326 # v4.4.0
+        with:
+          # Key that encrypts the saved configuration cache (without it the configuration cache is not saved)
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          # Pull requests only read the cache; pushes to master save it
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
       - name: Change wrapper permissions
         run: chmod +x ./gradlew
+
       - name: Build with Gradle
         run: ./gradlew build -x test
+
+      # Paper downloads the libraries listed for RaceAssistLoader from its Maven Central mirror (Google) at server start.
+      # The mirror lags behind Maven Central, so a version that has not reached it yet stops the plugin from loading.
+      - name: Check plugin libraries are available on Paper's Maven Central mirror
+        run: |
+          MIRROR=https://maven-central.storage-download.googleapis.com/maven2
+          missing=0
+          # Do not skip the last line when it has no trailing newline
+          while read -r coordinate || [ -n "$coordinate" ]; do
+            [ -n "$coordinate" ] || continue
+            IFS=: read -r group artifact version <<< "$coordinate"
+            url="$MIRROR/${group//.//}/$artifact/$version/$artifact-$version.pom"
+            if curl -sfI "$url" > /dev/null; then
+              echo "OK      $coordinate"
+            else
+              echo "::error::$coordinate is not available on $MIRROR yet"
+              missing=1
+            fi
+          done < paper/build/resources/main/paper-libraries.txt
+          exit $missing
+
       - name: Set final commit status
         uses: myrotvorets/set-commit-status-action@master
-        if: always()
+        if: always() && github.event_name == 'pull_request'
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           status: ${{ job.status }}

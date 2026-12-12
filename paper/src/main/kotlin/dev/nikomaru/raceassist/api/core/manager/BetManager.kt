@@ -40,16 +40,25 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.time.LocalDateTime
 import java.util.*
+import java.util.concurrent.ConcurrentHashMap
 
 class BetManager(val raceId: IdentifiableRaceId) : KoinComponent {
     val plugin: RaceAssist by inject()
 
+    // Commands pass an OperateRaceId and the GUI and HTTP API a RaceId, so the cache is keyed by the plain id
+    private val key = raceId.raceId
 
     init {
-        runBlocking {
-            betConfig[raceId] = getRaceConfig(raceId).betConfig
+        // Read the race file only the first time. After that the cached config is the newest one: saves run
+        // asynchronously, so reading the file again could roll back pool money or settings that are not saved yet.
+        if (!betConfig.containsKey(key)) {
+            val loaded = runBlocking { getRaceConfig(raceId).betConfig }
+            betConfig.putIfAbsent(key, loaded)
         }
     }
+
+    private val config: BetConfig
+        get() = betConfig[key]!!
 
 
     /**
@@ -58,7 +67,7 @@ class BetManager(val raceId: IdentifiableRaceId) : KoinComponent {
      */
     fun getAvailable(): Boolean {
 
-        return betConfig[raceId]!!.available
+        return config.available
     }
 
     /**
@@ -68,7 +77,7 @@ class BetManager(val raceId: IdentifiableRaceId) : KoinComponent {
 
     fun getReturnPercent(): Int {
 
-        return betConfig[raceId]!!.returnPercent
+        return config.returnPercent
     }
 
 
@@ -79,7 +88,7 @@ class BetManager(val raceId: IdentifiableRaceId) : KoinComponent {
 
     fun getBetUnit(): Int {
 
-        return betConfig[raceId]!!.betUnit
+        return config.betUnit
     }
 
     /**
@@ -88,8 +97,7 @@ class BetManager(val raceId: IdentifiableRaceId) : KoinComponent {
      */
 
     fun setAvailable(available: Boolean) {
-        betConfig[raceId] = betConfig[raceId]!!.copy(available = available)
-        save()
+        update { it.copy(available = available) }
     }
 
     /**
@@ -98,8 +106,7 @@ class BetManager(val raceId: IdentifiableRaceId) : KoinComponent {
      */
     fun setReturnPercent(returnPercent: Int) {
 
-        betConfig[raceId] = betConfig[raceId]!!.copy(returnPercent = returnPercent)
-        save()
+        update { it.copy(returnPercent = returnPercent) }
     }
 
     /**
@@ -108,8 +115,7 @@ class BetManager(val raceId: IdentifiableRaceId) : KoinComponent {
      */
 
     fun setBetUnit(betUnit: Int) {
-        betConfig[raceId] = betConfig[raceId]!!.copy(betUnit = betUnit)
-        save()
+        update { it.copy(betUnit = betUnit) }
     }
 
     /**
@@ -118,7 +124,7 @@ class BetManager(val raceId: IdentifiableRaceId) : KoinComponent {
      */
 
     fun getBalance(): Double {
-        return betConfig[raceId]!!.money
+        return config.money
     }
 
     /**
@@ -127,14 +133,13 @@ class BetManager(val raceId: IdentifiableRaceId) : KoinComponent {
 
     fun withdrawAll() {
         val eco = VaultAPI.getEconomy()
-        val amount = betConfig[raceId]!!.money
+        val amount = config.money
         val owner = raceConfig[raceId]!!.owner
         val beforePlayer = eco.getBalance(owner)
         runBlocking {
             eco.depositPlayer(owner, amount)
         }
-        betConfig[raceId] = betConfig[raceId]!!.copy(money = 0.0)
-        save()
+        update { it.copy(money = 0.0) }
         val afterPlayer = eco.getBalance(owner)
         plugin.logger.info("transactionId : ${UUID.randomUUID()}, owner : ${owner.name}, raceId: ${raceId}, beforePlayer : $beforePlayer, afterPlayer : $afterPlayer, beforeRecord : $amount, afterRecord : 0.0")
     }
@@ -148,14 +153,13 @@ class BetManager(val raceId: IdentifiableRaceId) : KoinComponent {
     fun withdrawFromPlayer(player: OfflinePlayer, amount: Double, uniqueId: UUID) {
         val eco = VaultAPI.getEconomy()
         val beforePlayer = eco.getBalance(player)
-        val beforeRecord = betConfig[raceId]!!.money
+        val beforeRecord = config.money
         runBlocking {
             VaultAPI.getEconomy().withdrawPlayer(player, amount)
-            betConfig[raceId] = betConfig[raceId]!!.copy(money = betConfig[raceId]!!.money + amount)
-            save()
+            update { it.copy(money = it.money + amount) }
         }
         val afterPlayer = eco.getBalance(player)
-        val afterRecord = betConfig[raceId]!!.money
+        val afterRecord = config.money
         plugin.logger.info("transactionId : $uniqueId, player : ${player.name}, raceId: ${raceId}, beforePlayer : $beforePlayer, afterPlayer : $afterPlayer, beforeRecord : $beforeRecord, afterRecord : $afterRecord")
     }
 
@@ -167,22 +171,61 @@ class BetManager(val raceId: IdentifiableRaceId) : KoinComponent {
     fun depositToPlayer(player: OfflinePlayer, amount: Double, uniqueId: UUID) {
         val eco = VaultAPI.getEconomy()
         val beforePlayer = eco.getBalance(player)
-        val beforeRecord = betConfig[raceId]!!.money
+        val beforeRecord = config.money
         runBlocking {
             VaultAPI.getEconomy().depositPlayer(player, amount)
-            betConfig[raceId] = betConfig[raceId]!!.copy(money = betConfig[raceId]!!.money - amount)
-            save()
+            update { it.copy(money = it.money - amount) }
         }
         val afterPlayer = eco.getBalance(player)
-        val afterRecord = betConfig[raceId]!!.money
+        val afterRecord = config.money
         plugin.logger.info("transactionId : $uniqueId, player : ${player.name}, raceId: ${raceId}, beforePlayer : $beforePlayer, afterPlayer : $afterPlayer, beforeRecord : $beforeRecord, afterRecord : $afterRecord")
     }
 
     /**
+     * Places one player's bets on this race after checking every rule a bet must pass.
      *
+     * The betting GUI and the HTTP API both place bets through this function, so the rules live here only.
+     * Nothing is placed unless all of them hold: betting is open, every unit count is 0 or more and at least one is
+     * above 0, every jockey rides in this race, and the player can pay the total.
      *
+     * Call it on the server thread: the balance check and the withdrawals must not interleave with another bet.
+     *
+     * @param player the player who pays
+     * @param units bet units per jockey UUID; jockeys with 0 units are skipped
+     * @return the placed bets, or the reason nothing was placed
      */
+    fun placeBets(player: OfflinePlayer, units: Map<UUID, Int>): PlaceBetsResult {
+        if (!getAvailable()) return PlaceBetsResult.Closed
+        if (units.values.any { it < 0 }) return PlaceBetsResult.InvalidUnits
 
+        // Read from the race file rather than through a RaceManager, whose constructor reloads the shared race cache
+        // and could drop a staff edit whose save is still pending
+        val jockeys = runBlocking { getRaceConfig(raceId) }.jockeys.associateBy { it.uniqueId }
+        units.keys.firstOrNull { it !in jockeys }?.let { return PlaceBetsResult.UnknownJockey(it) }
+
+        val bets = units.filterValues { it > 0 }
+        if (bets.isEmpty()) return PlaceBetsResult.NoBets
+
+        // Sum as Long: a large unit count must not wrap around and slip past the balance check
+        val total = bets.values.sumOf { it.toLong() } * getBetUnit()
+        // BetList stores each amount as an Int
+        if (total > Int.MAX_VALUE) return PlaceBetsResult.InvalidUnits
+        if (VaultAPI.getEconomy().getBalance(player) < total) return PlaceBetsResult.NoMoney
+
+        val placed = transaction {
+            bets.mapNotNull { (jockeyId, count) ->
+                val (error, betId, price) = pushBet(player, jockeys.getValue(jockeyId), count)
+                // Checked above; it can only fail if the economy changed the balance in between
+                if (error != null) null else PlacedBet(betId!!, jockeys.getValue(jockeyId), price)
+            }
+        }
+        return PlaceBetsResult.Placed(placed)
+    }
+
+    /**
+     * Places a single bet. It checks only the balance and that betting is open; [placeBets] checks every rule.
+     * @return the error, the bet's row id and the amount paid
+     */
     fun pushBet(player: OfflinePlayer, jockey: OfflinePlayer, multiple: Int): Triple<BetError?, UUID?, Int> {
         val uniqueId = UUID.randomUUID()
         val price = multiple * getBetUnit()
@@ -228,19 +271,39 @@ class BetManager(val raceId: IdentifiableRaceId) : KoinComponent {
     }
 
     /**
+     * Changes the cached bet config in one atomic step and saves it.
+     */
+    private fun update(change: (BetConfig) -> BetConfig) {
+        betConfig.computeIfPresent(key) { _, config -> change(config) }
+        save()
+    }
+
+    /**
      * 賭けの設定を保存します。
      */
 
     private fun save() {
         plugin.launch {
             withContext(Dispatchers.IO) {
-                getRaceConfig(raceId).copy(betConfig = betConfig[raceId]!!).save()
+                // The cache is read at write time, so the newest config is written; nothing is written when the
+                // race was deleted in the meantime
+                getRaceConfig(raceId).copy(betConfig = betConfig[key] ?: return@withContext).save()
             }
         }
     }
 
     companion object {
-        val betConfig = hashMapOf<IdentifiableRaceId, BetConfig>()
+        // Plain race id -> bet config, shared by every BetManager of that race. Used from the server thread and from
+        // the asynchronous saves, so it is a concurrent map.
+        private val betConfig = ConcurrentHashMap<String, BetConfig>()
+
+        /**
+         * Drops the cached bet config of a race whose file was created or deleted, so the next BetManager reads it.
+         * @param raceId the race
+         */
+        internal fun forget(raceId: IdentifiableRaceId) {
+            betConfig.remove(raceId.raceId)
+        }
     }
 
 }

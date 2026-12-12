@@ -1,6 +1,10 @@
 package dev.nikomaru.raceassist.data.value
 
+import dev.nikomaru.raceassist.data.utils.IdentifiablePlaceIdSerializer
+import kotlinx.serialization.Serializable
 
+// Stored as the plain id string, the format the place files have always used
+@Serializable(with = IdentifiablePlaceIdSerializer::class)
 interface IdentifiablePlaceId{
     val placeId: String
 }

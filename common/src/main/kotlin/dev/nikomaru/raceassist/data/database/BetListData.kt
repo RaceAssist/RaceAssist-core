@@ -25,5 +25,6 @@ data class BetListData(
     val timeStamp: LocalDateTime,
     val playerUniqueId: UUID,
     val jockeyUniqueId: UUID,
-    val betting: Int
+    val betting: Int,
+    val raceId: String,
 )

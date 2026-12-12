@@ -66,6 +66,7 @@ import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
 import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
 import dev.nikomaru.raceassist.utils.Utils
 import dev.nikomaru.raceassist.utils.Utils.client
+import dev.nikomaru.raceassist.web.RaceAssistMineAuth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.bukkit.Server
@@ -91,6 +92,9 @@ open class RaceAssist : SuspendingJavaPlugin(), RaceAssistAPI, KoinComponent {
     val plugin: RaceAssist by inject()
     private val injectServer: Server by inject()
 
+    // Typed as AutoCloseable so this class never refers to a MineAuth type (MineAuth is optional)
+    private var httpApiRegistration: AutoCloseable? = null
+
     override suspend fun onEnableAsync() {
         // Plugin startup logic
         api = this
@@ -102,11 +106,14 @@ open class RaceAssist : SuspendingJavaPlugin(), RaceAssistAPI, KoinComponent {
         Lang.load()
         loadResources()
         registerEvents()
+        registerHttpApi()
     }
 
 
     override suspend fun onDisableAsync() {
         // Plugin shutdown logic
+        httpApiRegistration?.close()
+        httpApiRegistration = null
         client.close()
     }
 
@@ -240,6 +247,25 @@ open class RaceAssist : SuspendingJavaPlugin(), RaceAssistAPI, KoinComponent {
         helpCommand.registerFeature(annotationParser)
         logger.info("command is registered")
 
+    }
+
+    private fun registerHttpApi() {
+        // Check with the Bukkit API first: touching a MineAuth class without MineAuth throws NoClassDefFoundError
+        if (server.pluginManager.getPlugin("MineAuth") == null) {
+            logger.info("MineAuth is not installed; the HTTP API is disabled")
+            return
+        }
+        httpApiRegistration = try {
+            RaceAssistMineAuth.register(this)
+        } catch (e: LinkageError) {
+            // A MineAuth whose API does not match the version RaceAssist was built against
+            logger.warning("MineAuth integration failed (incompatible MineAuth API?); the HTTP API is disabled: $e")
+            null
+        } catch (e: Exception) {
+            // Any other failure gives up the HTTP API only, not the plugin
+            logger.warning("MineAuth integration failed; the HTTP API is disabled: $e")
+            null
+        }
     }
 
     private fun registerEvents() {

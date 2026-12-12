@@ -13,10 +13,13 @@ inventoryFramework = "0.12.2"
 kotlinResult = "2.0.0"
 vault = "1.7.1"
 jsonSimple = "1.1.1"
+mineauth = "1.0.3"
 
 [libraries]
 paper-api = { group = "io.papermc.paper", name = "paper-api", version.ref = "paper" }
 vault-api = { group = "com.github.MilkBowl", name = "vaultAPI", version.ref = "vault" }
+# MineAuth public API: the HTTP endpoints are mounted on MineAuth's web server when it is installed
+mineauth-api = { group = "party.morino", name = "mineauth-api", version.ref = "mineauth" }
 
 cloud = { group = "org.incendo", name = "cloud-core", version.ref = "cloud" }
 cloud-annotations = { group = "org.incendo", name = "cloud-annotations", version.ref = "cloud" }

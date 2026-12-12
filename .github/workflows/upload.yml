@@ -3,43 +3,63 @@ name: upload_release
 on:
   release:
     types: [ published ]
-  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
         with:
           distribution: 'temurin'
           java-version: '25'
-          cache: 'gradle'
+
+      # Gradle caching through setup-gradle
+      - uses: gradle/actions/setup-gradle@8379f6a1328ee0e06e2bb424dadb7b159856a326 # v4.4.0
+        with:
+          # Key that encrypts the saved configuration cache (without it the configuration cache is not saved)
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
       - name: Change wrapper permissions
         run: chmod +x ./gradlew
 
-      - name: Set plugin version
-        run: |
-          tag="${{ github.event.release.tag_name }}"
-          if [ -n "$tag" ]; then sed -i "s/VersionPlaceholder/${tag#v}/" ./gradle.properties; fi
-
-      - name: Build with Gradle
-        run: ./gradlew build -x test
-
-      - name: Rename plugin jar
-        run: mv ./paper/build/libs/paper-*-all.jar ./paper/build/libs/RaceAssist.jar
-
-      - name: Upload release
-        uses: actions/upload-release-asset@v1
+      - name: Set version env
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.event.release.tag_name }}
+        run: |
+          echo "PLUGIN_VERSION=${TAG_NAME#v}" >> "$GITHUB_ENV"
+
+      - name: Change plugin version
+        run: |
+          sed -i "s/VersionPlaceholder/${PLUGIN_VERSION}/" ./gradle.properties
+
+      - name: Build with Gradle (parallel)
+        run: ./gradlew build -x test --parallel
+
+      - name: Rename artifacts
+        run: |
+          mv ./paper/build/libs/paper-*-all.jar "./paper/build/libs/RaceAssist-paper-${PLUGIN_VERSION}.jar"
+
+      # Sign with GitHub Attestations
+      - name: Attest Paper JAR artifact
+        uses: actions/attest-build-provenance@v2
         with:
-          upload_url: ${{ github.event.release.upload_url }}
-          asset_path: ./paper/build/libs/RaceAssist.jar
-          asset_name: RaceAssist_${{ github.event.release.tag_name }}.jar
-          asset_content_type: application/jar
+          subject-path: './paper/build/libs/RaceAssist-paper-${{ env.PLUGIN_VERSION }}.jar'
 
-
+      # Upload to the GitHub release
+      - name: Upload to GitHub Release
+        env:
+          TAG_NAME: ${{ github.event.release.tag_name }}
+        run: |
+          gh release upload "$TAG_NAME" \
+            "./paper/build/libs/RaceAssist-paper-${PLUGIN_VERSION}.jar" \
+            --clobber
