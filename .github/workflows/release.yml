@@ -33,14 +33,14 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '25'
           cache: 'gradle'
 
       - name: Change wrapper permissions
         run: chmod +x ./gradlew
 
       - name : Publish dokka docs
-        run: ./gradlew dokkaHtml
+        run: ./gradlew dokkaGenerate
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

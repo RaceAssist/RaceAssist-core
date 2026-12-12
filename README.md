@@ -1,7 +1,7 @@
 # RaceAssist-core
 
 [![FOSSA Status](https://app.fossa.com/api/projects/custom%2B27464%2Fgithub.com%2FNlkomaru%2FRaceAssist-advance.svg?type=shield)](https://app.fossa.com/projects/custom%2B27464%2Fgithub.com%2FNlkomaru%2FRaceAssist-advance?ref=badge_shield)
-[![Gradle Build Action](https://github.com/Nlkomaru/RaceAssist-core/actions/workflows/build_and_deploy.yml/badge.svg?branch=master)](https://github.com/Nlkomaru/RaceAssist-core/actions/workflows/build_and_deploy.yml)
+[![Check pull request](https://github.com/morinoparty/RaceAssist-core/actions/workflows/check_pull_request.yml/badge.svg)](https://github.com/morinoparty/RaceAssist-core/actions/workflows/check_pull_request.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
 RaceAssist is a plugin that enables horse races and other races to be conducted within Minecraft.
@@ -10,7 +10,7 @@ RaceAssist is a plugin that enables horse races and other races to be conducted 
 
 ## Wiki
 
-[Wiki](https://github.com/Nlkomaru/RaceAssist-core/wiki)
+[Wiki](https://github.com/morinoparty/RaceAssist-core/wiki)
 
 ## structure
 atanを使用してθを求めその差により順位決定をするためレース場は一周し交差のない形である必要があります。<br>
@@ -33,6 +33,6 @@ plugins/RaceAssist/Lang内に翻訳されたpropertiesファイルを入れる�
 
 ## License
 
-[GPLv3ライセンス](https://github.com/Nlkomaru/RaceAssist-core/blob/master/LICENSE)での公開です。ソースコードの使用規約等はGPLv3ライセンスに従います。
+[GPLv3ライセンス](https://github.com/morinoparty/RaceAssist-core/blob/master/LICENSE)での公開です。ソースコードの使用規約等はGPLv3ライセンスに従います。
 
 [![FOSSA Status](https://app.fossa.com/api/projects/custom%2B27464%2Fgithub.com%2FNlkomaru%2FRaceAssist-core.svg?type=large)](https://app.fossa.com/projects/custom%2B27464%2Fgithub.com%2FNlkomaru%2FRaceAssist-core?ref=badge_large)
