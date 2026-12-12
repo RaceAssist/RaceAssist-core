@@ -63,6 +63,7 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
                     jockeys = arrayListOf()
                 )
                 afterData.save()
+                BetManager.forget(newRaceId)
             }
         }
     }

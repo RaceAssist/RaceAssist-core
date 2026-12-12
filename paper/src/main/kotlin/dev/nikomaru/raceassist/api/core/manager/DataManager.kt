@@ -117,6 +117,7 @@ class DataManager : KoinComponent {
             val fw = PrintWriter(BufferedWriter(OutputStreamWriter(FileOutputStream(file), "UTF-8")))
             fw.write(string)
             fw.close()
+            BetManager.forget(raceId)
 
             return@withContext true
         }
@@ -126,5 +127,6 @@ class DataManager : KoinComponent {
         if (file.exists()) {
             file.delete()
         }
+        BetManager.forget(raceId)
     }
 }
