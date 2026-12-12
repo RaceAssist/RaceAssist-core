@@ -48,11 +48,13 @@ description: config.json の項目と、RaceAssist が保存するデータ
 | `discordWebHook.bet` / `place` / `horse` / `web` | 文字列の配列 | `[]` | 現在のバージョンでは使っていません |
 | `recordHorse.minSpeed` | 小数 | `13.5` | 馬を記録する速さの基準 (ブロック/秒) です |
 | `recordHorse.minJump` | 小数 | `3.8` | 馬を記録するジャンプの高さの基準 (ブロック) です。速さとジャンプのどちらかが基準以上なら記録します |
-| `webAPI` | オブジェクト | 下記 | 外部の記録サーバーへの送信設定です。省略できます |
+| `webAPI` | オブジェクト | 下記 | 外部の記録サーバーへの送信設定です。`null` にすると送信しません |
 | `webAPI.recordUrl` | 配列 | `[]` | 記録サーバーの一覧です。下記を参照してください |
 | `webAPI.webPage` | 文字列 | なし | 記録を閲覧する Web ページの URL です。馬を記録したときのメッセージに `<webPage>/horse/<馬のUUID>` へのリンクを付けます |
 | `raceLimitMilliSecond` | 整数 | `600000` | レースの制限時間 (ミリ秒) です。過ぎるとレースを中断します |
 | `mySQL` | オブジェクト | `null` | 賭けの記録を保存する MySQL の接続先です。`null` の場合は `RaceAssist.db` (SQLite) を使います |
+
+`webAPI.webPage` 以外のキーは省略できません。キーが欠けていると起動時に `config.json` を読み込めません。`webAPI` や `mySQL` を使わない場合も、キーは削除せずに値を `null` にしてください。
 
 ### webAPI.recordUrl
 

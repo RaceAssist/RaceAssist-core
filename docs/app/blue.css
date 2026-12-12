@@ -1,6 +1,6 @@
 /*
- * RaceAssist color tokens: the Radix Colors blue scale (https://www.radix-ui.com/colors), laid out like the
- * Chlorophyll tokens of PluginTemplateKt so that fumadocs-theme.css reads the same --mpc-colors-color-palette-* names.
+ * RaceAssist color tokens: the Radix Colors blue scale (https://www.radix-ui.com/colors), laid out as Chlorophyll
+ * design tokens so that fumadocs-theme.css reads the same --mpc-colors-color-palette-* names.
  */
 
 /* ===== Base Tokens (Reference Tokens) ===== */
