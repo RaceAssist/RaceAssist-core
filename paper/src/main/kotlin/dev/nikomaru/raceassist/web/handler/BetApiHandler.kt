@@ -82,10 +82,11 @@ class BetApiHandler {
         if (!VaultAPI.hasEconomy()) {
             throw httpError(HttpStatus.SERVICE_UNAVAILABLE, "No economy plugin is available", "economy_unavailable")
         }
-        val betManager = RaceAssist.api.getBetManager(id) ?: throw raceNotFound(raceId)
         // The GUI places bets on the server thread; so does this, so the balance check and the withdrawals of two
-        // requests cannot interleave
-        val result = withContext(Dispatchers.minecraft) { betManager.placeBets(caller.offlinePlayer, units) }
+        // requests cannot interleave. The manager is created there too: its constructor reloads the shared bet config.
+        val result = withContext(Dispatchers.minecraft) {
+            RaceAssist.api.getBetManager(id)?.placeBets(caller.offlinePlayer, units)
+        } ?: throw raceNotFound(raceId)
         return when (result) {
             // Every argument is passed; see httpError for why mineauth-api defaults must not be used
             is PlaceBetsResult.Placed -> Response.of(
