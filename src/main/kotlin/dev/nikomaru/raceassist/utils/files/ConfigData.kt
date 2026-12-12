@@ -46,9 +46,6 @@ data class RecordHorse(val minSpeed: Double, val minJump: Double)
 
 @Serializable
 data class WebAPI(
-    val port: Int,
-    val sslSetting: SslSetting?,
-    val jwtConfig: JWTConfig?,
     val recordUrl: ArrayList<RecordLog>,
     val webPage: String? = null
 )
@@ -57,21 +54,4 @@ data class WebAPI(
 data class RecordLog(val url: String, val name: String, val password: String)
 
 @Serializable
-data class SslSetting(
-    val sslPort: Int,
-    val keyAlias: String,
-    val keyStorePassword: String,
-    val privateKeyPassword: String
-)
-
-@Serializable
 data class MySQL(val url: String, val username: String, val password: String)
-
-@Serializable
-data class JWTConfig(
-    val privateKey: String,
-    val keyId: String,
-    val issuer: String,
-    val audience: ArrayList<String>,
-    val realm: String = "RaceAssist"
-)

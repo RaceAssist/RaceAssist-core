@@ -40,7 +40,6 @@ dependencies {
     implementation(libs.sqlite.jdbc)
 
     implementation(libs.bundles.ktor.client)
-    implementation(libs.bundles.ktor.server)
 
     implementation(libs.bundles.exposed)
 
@@ -144,7 +143,6 @@ sourceSets.main {
                         "raceassist.commands.place.reverse",
                         "raceassist.commands.bet.revert.jockey",
                         "raceassist.commands.reload",
-                        "raceassist.commands.web",
                         "raceassist.commands.place.set",
                         "raceassist.commands.player.delete",
                         "raceassist.commands.player.list",
@@ -170,7 +168,6 @@ sourceSets.main {
                         "raceassist.commands.audience.join",
                         "raceassist.commands.audience.leave",
                         "raceassist.commands.bet.open",
-                        "raceassist.commands.web",
                         "raceassist.commands.horse.ownerdelete",
                     )
                 }

@@ -56,12 +56,6 @@ interface RaceAssistAPI {
     fun getRaceManager(raceId: IdentifiableRaceId): RaceManager?
 
     /**
-     * Webマネージャーを取得します。
-     */
-
-    fun getWebManager(): WebManager?
-
-    /**
      * Dataマネージャーを取得します。
      */
 
