@@ -20,6 +20,8 @@ package dev.nikomaru.raceassist.web.handler
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.api.VaultAPI
 import dev.nikomaru.raceassist.api.core.manager.PlaceBetsResult
+import dev.nikomaru.raceassist.api.core.manager.RaceManager
+import dev.nikomaru.raceassist.data.files.RaceUtils
 import dev.nikomaru.raceassist.games.bet.BetUtils
 import dev.nikomaru.raceassist.utils.coroutines.minecraft
 import dev.nikomaru.raceassist.web.model.BetListResponse
@@ -55,8 +57,9 @@ class BetApiHandler {
     @Authenticated(permission = ApiPermissions.LIST_RACE_BETS)
     suspend fun listRaceBets(@Caller caller: Principal.User, @Path("raceId") raceId: String): BetListResponse {
         val id = existingRaceId(raceId)
-        val raceManager = RaceAssist.api.getRaceManager(id) ?: throw raceNotFound(raceId)
-        if (!raceManager.existStaff(caller.offlinePlayer)) {
+        // Read the race file instead of creating a RaceManager on this HTTP thread: its constructor reloads the shared
+        // race cache and could drop a staff edit whose save is still pending
+        if (!RaceManager.isStaff(RaceUtils.getRaceConfig(id), caller.offlinePlayer)) {
             throw httpError(HttpStatus.FORBIDDEN, "Only the race's owner and staff can list its bets", "not_race_staff")
         }
         return BetListResponse(BetUtils.listBetData(id).map { it.toResponse() })
@@ -83,7 +86,7 @@ class BetApiHandler {
             throw httpError(HttpStatus.SERVICE_UNAVAILABLE, "No economy plugin is available", "economy_unavailable")
         }
         // The GUI places bets on the server thread; so does this, so the balance check and the withdrawals of two
-        // requests cannot interleave. The manager is created there too: its constructor reloads the shared bet config.
+        // requests cannot interleave
         val result = withContext(Dispatchers.minecraft) {
             RaceAssist.api.getBetManager(id)?.placeBets(caller.offlinePlayer, units)
         } ?: throw raceNotFound(raceId)

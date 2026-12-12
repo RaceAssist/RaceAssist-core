@@ -158,7 +158,7 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
      */
 
     fun existStaff(player: OfflinePlayer): Boolean {
-        return player in raceConfig[raceId]!!.staff || player == raceConfig[raceId]!!.owner
+        return isStaff(raceConfig[raceId]!!, player)
     }
 
     /**
@@ -315,6 +315,14 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
 
     companion object {
         val raceConfig = hashMapOf<IdentifiableRaceId, RaceConfig>()
+
+        /**
+         * Whether a player manages the race: its owner or one of its staff.
+         * @param config the race's config
+         * @param player the player
+         */
+        fun isStaff(config: RaceConfig, player: OfflinePlayer): Boolean =
+            player in config.staff || player == config.owner
     }
 
 

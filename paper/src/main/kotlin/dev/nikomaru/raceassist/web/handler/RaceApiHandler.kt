@@ -63,6 +63,9 @@ class RaceApiHandler(private val logger: Logger) {
 
     /**
      * GET /races/{raceId}/odds: the odds the betting GUI shows.
+     *
+     * Computed from the race file and the bet table only. It runs on HTTP threads and is public, so it must not
+     * create a BetManager or RaceManager, whose constructors load shared caches.
      * @throws HttpError 404 when the race does not exist
      */
     @Get("/races/{raceId}/odds")
@@ -70,10 +73,16 @@ class RaceApiHandler(private val logger: Logger) {
     suspend fun getOdds(@Path("raceId") raceId: String): OddsResponse {
         val id = existingRaceId(raceId)
         val config = RaceUtils.getRaceConfig(id)
+        val pool = BetUtils.getBetSum(id)
         val entries = config.jockeys.map {
-            OddsEntryResponse(PlayerResponse.of(it), BetUtils.getJockeyBetSum(id, it), BetUtils.getOdds(id, it))
+            val jockeyPool = BetUtils.getJockeyBetSum(id, it)
+            OddsEntryResponse(
+                PlayerResponse.of(it),
+                jockeyPool,
+                BetUtils.calculateOdds(pool, jockeyPool, config.betConfig.returnPercent),
+            )
         }
-        return OddsResponse(id.raceId, config.betConfig.toResponse(), BetUtils.getBetSum(id), entries)
+        return OddsResponse(id.raceId, config.betConfig.toResponse(), pool, entries)
     }
 
     /**

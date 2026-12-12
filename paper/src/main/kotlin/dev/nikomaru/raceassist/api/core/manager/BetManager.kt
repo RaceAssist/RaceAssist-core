@@ -198,8 +198,9 @@ class BetManager(val raceId: IdentifiableRaceId) : KoinComponent {
         if (!getAvailable()) return PlaceBetsResult.Closed
         if (units.values.any { it < 0 }) return PlaceBetsResult.InvalidUnits
 
-        val jockeys = RaceAssist.api.getRaceManager(raceId)?.getJockeys()?.associateBy { it.uniqueId }
-            ?: return PlaceBetsResult.Closed
+        // Read from the race file rather than through a RaceManager, whose constructor reloads the shared race cache
+        // and could drop a staff edit whose save is still pending
+        val jockeys = runBlocking { getRaceConfig(raceId) }.jockeys.associateBy { it.uniqueId }
         units.keys.firstOrNull { it !in jockeys }?.let { return PlaceBetsResult.UnknownJockey(it) }
 
         val bets = units.filterValues { it > 0 }

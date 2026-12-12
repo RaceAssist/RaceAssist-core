@@ -167,11 +167,23 @@ object BetUtils {
         }
     }
 
-    suspend fun getOdds(raceId: IdentifiableRaceId, jockey: OfflinePlayer): Double {
-        val sum = getBetSum(raceId)
-        val jockeySum = if (getJockeyBetSum(raceId, jockey) == 0) 0.0001 else getJockeyBetSum(raceId, jockey).toDouble()
-        val rate = RaceAssist.api.getBetManager(raceId)!!.getReturnPercent().toDouble() / 100
-        return ((sum * rate) / jockeySum).toBigDecimal().setScale(2, RoundingMode.DOWN).toDouble()
+    suspend fun getOdds(raceId: IdentifiableRaceId, jockey: OfflinePlayer): Double = calculateOdds(
+        getBetSum(raceId),
+        getJockeyBetSum(raceId, jockey),
+        RaceAssist.api.getBetManager(raceId)!!.getReturnPercent(),
+    )
+
+    /**
+     * The odds of a jockey: the race's pool after the return rate, divided by the amount bet on the jockey, rounded
+     * down to 2 decimal places.
+     * @param pool the amount bet on the race
+     * @param jockeyPool the amount bet on the jockey
+     * @param returnPercent the share of the pool paid back, in percent
+     */
+    fun calculateOdds(pool: Int, jockeyPool: Int, returnPercent: Int): Double {
+        val jockeySum = if (jockeyPool == 0) 0.0001 else jockeyPool.toDouble()
+        val rate = returnPercent.toDouble() / 100
+        return ((pool * rate) / jockeySum).toBigDecimal().setScale(2, RoundingMode.DOWN).toDouble()
     }
 
 }
