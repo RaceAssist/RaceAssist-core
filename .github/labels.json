@@ -1,0 +1,88 @@
+[
+    {
+      "name": "bug",
+      "color": "#FC2C2B",
+      "description": "種別: 不具合の修正",
+      "aliases": ["type: bug"]
+    },
+    {
+      "name": "requirement",
+      "color": "#EF2816",
+      "description": "種別: 実装の必要"
+    },
+    {
+      "name": "test",
+      "color": "#23E523",
+      "description": "種別: テスト"
+    },
+    {
+        "name": "enhancement",
+        "color": "#375E97",
+        "description": "種別: 機能の改善",
+        "aliases": ["type: enhancement"]
+    },
+    {
+      "name": "document",
+      "color": "#3B62BD",
+      "description": "種別: ドキュメントの変更",
+      "aliases": ["type: docs"]
+    },
+    {
+      "name": "chore",
+      "color": "#E2601E",
+      "description": "種別: ツールやライブラリの変更",
+      "aliases": ["type: maintenance"]
+    },
+    {
+      "name": "refactor",
+      "color": "#AFD38D",
+      "description": "種別: リファクタリング"
+    },
+    {
+      "name": "duplicate",
+      "color": "#CCCCCC",
+      "description": "種別: 重複"
+    },
+    {
+      "name": "wontfix",
+      "color": "#CCCCCC",
+      "description": "種別: 対応しない"
+    },
+    {
+      "name": "dependencies",
+      "color": "#5319E7",
+      "description": "種別: セキュリティアップデート",
+      "aliases": ["type: dependencies"]
+    },
+    {
+      "name": "not-reviewed",
+      "color": "#F9C1CF",
+      "description": "未レビュー"
+    },
+    {
+      "name": "priority: critical",
+      "color": "#B60205",
+      "description": "重要度: 緊急（セキュリティ問題など）"
+    },
+    {
+      "name": "priority: high",
+      "color": "#D93F0B",
+      "description": "重要度: 高"
+    },
+    {
+      "name": "priority: medium",
+      "color": "#FBCA04",
+      "description": "重要度: 中"
+    },
+    {
+      "name": "priority: low",
+      "color": "#0E8A16",
+      "description": "重要度: 低"
+    },
+    {
+      "name": "security",
+      "color": "#EE0701",
+      "description": "種別: セキュリティ関連"
+    }
+]
+  
