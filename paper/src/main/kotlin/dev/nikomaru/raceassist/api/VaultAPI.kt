@@ -35,6 +35,9 @@ object VaultAPI {
         return true
     }
 
+    /** Whether an economy provider was found; [getEconomy] throws when it was not. */
+    fun hasEconomy(): Boolean = ::econ.isInitialized
+
     fun getEconomy(): Economy {
         return econ
     }

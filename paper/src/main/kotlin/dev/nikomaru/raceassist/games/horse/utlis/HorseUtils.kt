@@ -53,6 +53,19 @@ object HorseUtils : KoinComponent {
         return this.getAttribute(Attribute.MAX_HEALTH)!!.value
     }
 
+    /**
+     * Reads the data recorded for a horse, which exists for loaded and unloaded horses alike.
+     * @param uuid the horse's UUID
+     * @return the recorded data, or null if the horse was never recorded
+     */
+    fun getRecordedData(uuid: UUID): HorseData? {
+        val file = plugin.dataFolder.resolve("horse").resolve("$uuid.json")
+        if (!file.exists()) {
+            return null
+        }
+        return json.decodeFromString<HorseData>(file.readText())
+    }
+
     fun Horse.getMotherUniqueId(): UUID? {
         val uuid = this.uniqueId
         val file = plugin.dataFolder.resolve("horse").resolve("$uuid.json")

@@ -33,6 +33,7 @@ import org.bukkit.Bukkit
 import org.bukkit.OfflinePlayer
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.deleteWhere
@@ -49,15 +50,7 @@ object BetUtils {
         val list = arrayListOf<BetListData>()
         newSuspendedTransaction {
             BetList.selectAll().where { BetList.raceId eq raceId.raceId }.forEach {
-                list.add(
-                    BetListData(
-                        it[BetList.rowUniqueId].toUUID(),
-                        it[BetList.timeStamp],
-                        it[BetList.playerUniqueId].toUUID(),
-                        it[BetList.jockeyUniqueId].toUUID(),
-                        it[BetList.betting]
-                    )
-                )
+                list.add(it.toBetListData())
             }
         }
         newSuspendedTransaction(Dispatchers.IO) {
@@ -83,19 +76,28 @@ object BetUtils {
         val list = arrayListOf<BetListData>()
         newSuspendedTransaction(Dispatchers.IO) {
             BetList.selectAll().where { BetList.raceId eq raceId.raceId }.forEach {
-                list.add(
-                    BetListData(
-                        it[BetList.rowUniqueId].toUUID(),
-                        it[BetList.timeStamp],
-                        it[BetList.playerUniqueId].toUUID(),
-                        it[BetList.jockeyUniqueId].toUUID(),
-                        it[BetList.betting]
-                    )
-                )
+                list.add(it.toBetListData())
             }
         }
         return list
     }
+
+    /**
+     * Lists the bets a player has placed that are not paid out yet, on every race.
+     * @param player the player's UUID
+     */
+    suspend fun listPlayerBetData(player: UUID): List<BetListData> = newSuspendedTransaction(Dispatchers.IO) {
+        BetList.selectAll().where { BetList.playerUniqueId eq player.toString() }.map { it.toBetListData() }
+    }
+
+    private fun ResultRow.toBetListData() = BetListData(
+        this[BetList.rowUniqueId].toUUID(),
+        this[BetList.timeStamp],
+        this[BetList.playerUniqueId].toUUID(),
+        this[BetList.jockeyUniqueId].toUUID(),
+        this[BetList.betting],
+        this[BetList.raceId],
+    )
 
     suspend fun getBetSum(raceId: IdentifiableRaceId) = newSuspendedTransaction(Dispatchers.IO) {
         BetList.selectAll().where { BetList.raceId eq raceId.raceId }.sumOf {

@@ -24,6 +24,7 @@ import dev.nikomaru.raceassist.data.plugin.RaceConfig
 import dev.nikomaru.raceassist.data.utils.json
 import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
 import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
+import dev.nikomaru.raceassist.games.race.RaceResultData
 import dev.nikomaru.raceassist.utils.files.Config
 import dev.nikomaru.raceassist.utils.Utils
 import io.ktor.client.request.*
@@ -147,6 +148,21 @@ object RaceUtils : KoinComponent {
     suspend fun getPlaneVectorPlaceConfig(placeId: IdentifiablePlaceId) = withContext(Dispatchers.IO) {
         val file = plugin.dataFolder.resolve("PlaceData").resolve("${placeId.placeId}.json")
         return@withContext json.decodeFromString<PlaceConfig.PlaneVectorPlaceConfig>(file.readText())
+    }
+
+    suspend fun getPlaceConfig(placeId: IdentifiablePlaceId) = withContext(Dispatchers.IO) {
+        val file = plugin.dataFolder.resolve("PlaceData").resolve("${placeId.placeId}.json")
+        return@withContext json.decodeFromString<PlaceConfig>(file.readText())
+    }
+
+    /**
+     * Reads the result of the race's last finished run.
+     * @return the result, or null if the race has not finished a run yet
+     */
+    suspend fun getRaceResult(raceId: IdentifiableRaceId) = withContext(Dispatchers.IO) {
+        val file = plugin.dataFolder.resolve("result").resolve("${raceId.raceId}.json")
+        if (!file.exists()) return@withContext null
+        return@withContext json.decodeFromString<RaceResultData>(file.readText())
     }
 
     fun getPlaceType(placeId: IdentifiablePlaceId) = runBlocking(Dispatchers.IO) {
