@@ -105,7 +105,8 @@ jobs:
   upload-s3:
     needs: [setup, build-gradle]
     # Dependabot runs do not receive Actions secrets, so skip this secrets-dependent job.
-    if: ${{ github.actor != 'dependabot[bot]' }}
+    # The MORINOPARTY_CI_* secrets are organization secrets of morinoparty, so skip it outside that organization too.
+    if: ${{ github.actor != 'dependabot[bot]' && github.repository_owner == 'morinoparty' }}
     runs-on: ubuntu-latest
     env:
       COMMIT_SHORT_SHA: ${{ needs.setup.outputs.commit_sha }}
