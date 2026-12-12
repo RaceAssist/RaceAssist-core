@@ -57,6 +57,7 @@ allprojects {
 }
 
 dependencies {
+    dokka(project(":common"))
     dokka(project(":paper"))
     dokka(project(":api"))
 }

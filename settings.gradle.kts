@@ -16,5 +16,6 @@ buildCache {
         isEnabled = true
     }
 }
+include("common")
 include("paper")
 include("api")
