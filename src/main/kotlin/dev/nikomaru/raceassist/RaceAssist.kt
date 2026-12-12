@@ -172,6 +172,12 @@ open class RaceAssist : SuspendingJavaPlugin(), RaceAssistAPI, KoinComponent {
             commandManager.registerAsynchronousCompletions()
         }
 
+        // cloud 2's default formatter passes values to Matcher.appendReplacement, so a '$' in a value
+        // (the id regex, or player input) throws "Illegal group reference". Replace placeholders literally.
+        commandManager.captionFormatter { _, _, caption, variables ->
+            variables.fold(caption) { text, variable -> text.replace("<${variable.key()}>", variable.value()) }
+        }
+
         // Parsers and named suggestions must exist before the command classes that use them are parsed.
         IdParser.register(commandManager)
 
