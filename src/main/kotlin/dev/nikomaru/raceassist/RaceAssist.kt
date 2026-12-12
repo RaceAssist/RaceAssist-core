@@ -59,6 +59,8 @@ import dev.nikomaru.raceassist.event.place.SetCentralPointEvent
 import dev.nikomaru.raceassist.event.place.SetInsideCircuitEvent
 import dev.nikomaru.raceassist.event.place.SetOutsideCircuitEvent
 import dev.nikomaru.raceassist.utils.lang.Lang
+import dev.nikomaru.raceassist.commands.parser.IdParser
+import dev.nikomaru.raceassist.commands.utils.CommandSuggestions
 import dev.nikomaru.raceassist.commands.utils.TestCommand
 import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
 import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
@@ -170,9 +172,13 @@ open class RaceAssist : SuspendingJavaPlugin(), RaceAssistAPI, KoinComponent {
             commandManager.registerAsynchronousCompletions()
         }
 
+        // Parsers and named suggestions must exist before the command classes that use them are parsed.
+        IdParser.register(commandManager)
+
         val annotationParser = AnnotationParser(commandManager, CommandSender::class.java).installCoroutineSupport()
 
         with(annotationParser) {
+            parse(CommandSuggestions())
 
             parse(AudienceJoinCommand())
             parse(AudienceLeaveCommand())
