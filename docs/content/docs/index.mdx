@@ -1,0 +1,39 @@
+---
+title: RaceAssist
+description: Minecraft でレースを開催し、その勝敗に賭けられるようにする Paper プラグイン
+---
+
+RaceAssist は、Minecraft のサーバー上で競馬などのレースを開催するための Paper プラグインです。
+コースの形を登録しておけば、レース中の順位と周回数を自動で判定し、結果に応じて賭け金を払い戻します。
+
+## 主な機能
+
+- **コース (競技場) の登録**: ブロックをクリックしてコースの内周と外周を囲み、中心点とゴールの向きを設定します。
+- **レースの進行**: カウントダウン、周回数と順位のスコアボード表示、ゴール判定、結果の保存を自動で行います。
+- **賭け**: プレイヤーは GUI から騎手に賭けられます。オッズは賭け金の総額から計算され、レース後に自動で払い戻されます。お金のやり取りには Vault を使います。
+- **馬の記録**: 一定以上の能力を持つ馬の能力値と血統を記録します。
+- **HTTP API**: [MineAuth](https://github.com/morinoparty/MineAuth) を導入すると、レース・競技場・オッズ・結果・馬の情報を Web から取得でき、ログインしたプレイヤーは Web から賭けられます。
+
+## 順位の判定方法
+
+RaceAssist は、コースの中心点から見た各騎手の角度 (atan で求めます) の変化を積算して、進んだ距離と周回数を求めます。
+そのため、コースは中心点の周りを 1 周する、交差のない形である必要があります。
+
+## ドキュメントの構成
+
+| セクション | 内容 |
+|------------|------|
+| [導入](/docs/introduction/installation) | 必要環境とインストール手順 |
+| [基本の考え方](/docs/introduction/concepts) | 競技場・レース・騎手・賭けなどの用語 |
+| [レースを開催する](/docs/administrator/workflow) | 競技場の作成から払い戻しまでの手順 |
+| [コマンド](/docs/administrator/commands) | すべてのコマンドと必要な権限 |
+| [権限](/docs/administrator/permissions) | 権限グループと権限ノード |
+| [設定](/docs/administrator/configuration) | `config.json` の項目とデータファイル |
+| [HTTP API](/docs/developer/http-api) | MineAuth 経由で公開するエンドポイント |
+| [プラグイン API](/docs/developer/plugin-api) | ほかのプラグインから RaceAssist を使う方法 |
+| [ソースからのビルド](/docs/developer/building) | モジュール構成、ビルド、ドキュメントの生成 |
+
+## ライセンス
+
+RaceAssist は [GPL-3.0](https://github.com/morinoparty/RaceAssist-core/blob/master/LICENSE) で公開しています。
+ソースコードは [GitHub](https://github.com/morinoparty/RaceAssist-core) にあります。
