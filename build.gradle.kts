@@ -1,9 +1,11 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 import xyz.jpenilla.resourcefactory.bukkit.Permission
+import xyz.jpenilla.resourcefactory.paper.PaperPluginYaml
 
 
 plugins {
+    java
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.shadow)
     alias(libs.plugins.run.paper)
@@ -13,7 +15,7 @@ plugins {
 }
 
 group = "dev.nikomaru.raceassist"
-version = "1.0-SNAPSHOT"
+version = project.version.toString()
 
 repositories {
     mavenCentral()
@@ -58,6 +60,48 @@ kotlin {
 
 val pluginGroup = "dev.nikomaru.raceassist"
 
+// Dependencies bundled in the jar. Every other external runtimeClasspath dependency is downloaded by
+// Paper at startup through RaceAssistLoader.
+fun isBundled(
+    group: String,
+    version: String,
+): Boolean =
+    // this project's own modules
+    group == pluginGroup ||
+        // cloud is a snapshot that Paper's Maven Central mirror does not have; geantyref is relocated below
+        group == "org.incendo" ||
+        group == "io.leangen.geantyref" ||
+        // relocated below, so they must be in the jar
+        group == "io.insert-koin" ||
+        group == "com.github.stefvanschie.inventoryframework" ||
+        version.endsWith("-SNAPSHOT")
+
+// runtimeClasspath dependencies that are not bundled (KMP libraries resolve to their -jvm artifacts)
+val runtimeLibraries =
+    configurations.runtimeClasspath.map { configuration ->
+        configuration.incoming.artifacts.artifacts
+            .mapNotNull { it.id.componentIdentifier as? ModuleComponentIdentifier }
+            .filterNot { isBundled(it.group, it.version) }
+            .map { "${it.group}:${it.module}:${it.version}" }
+            .distinct()
+    }
+
+// Library list read by RaceAssistLoader
+val generatePaperLibraries by tasks.registering {
+    val libraries = runtimeLibraries
+    val outputDirectory = layout.buildDirectory.dir("generated/paper-libraries")
+    // regenerate only when the dependencies change
+    inputs.property("libraries", libraries)
+    outputs.dir(outputDirectory)
+    doLast {
+        outputDirectory.get().file("paper-libraries.txt").asFile.writeText(libraries.get().joinToString("\n"))
+    }
+}
+
+sourceSets.main {
+    resources.srcDir(generatePaperLibraries)
+}
+
 tasks {
     compileKotlin {
         compilerOptions.jvmTarget.set(JvmTarget.JVM_25)
@@ -70,7 +114,6 @@ tasks {
     build {
         dependsOn("shadowJar")
     }
-    shadowJar
     withType<JavaCompile>().configureEach {
         options.encoding = "UTF-8"
     }
@@ -80,6 +123,12 @@ tasks {
         // installCoroutineSupport (ClassNotFoundException: org.incendo.cloud.context.CommandContext).
         relocate("io.leangen.geantyref", "$pluginGroup.shaded.typetoken")
         relocate("com.github.stefvanschie.inventoryframework", "$pluginGroup.inventoryframework")
+        // Other plugins on the same server (MineAuth, for one) also use Koin; keep GlobalContext private to RaceAssist
+        relocate("org.koin", "$pluginGroup.libs.org.koin")
+        // Paper downloads these at startup, so they are not bundled
+        dependencies {
+            exclude { !isBundled(it.moduleGroup, it.moduleVersion) }
+        }
     }
 
     runServer {
@@ -95,14 +144,17 @@ tasks {
 }
 sourceSets.main {
     resourceFactory {
-        bukkitPluginYaml {
+        paperPluginYaml {
             name = rootProject.name
             version = project.version.toString()
             website = "https://github.com/RaceAssist/RaceAssist-core"
             main = "$group.RaceAssist"
-            apiVersion = "1.20"
-            libraries = libs.bundles.coroutines.bukkit.asString()
-            softDepend = listOf("Vault")
+            loader = "$group.RaceAssistLoader"
+            apiVersion = "26.2"
+            dependencies {
+                // Optional economy provider. Load it first and join its class path so the Vault API classes resolve.
+                server("Vault", load = PaperPluginYaml.Load.BEFORE, required = false, joinClasspath = true)
+            }
             permissions {
                 register("raceassist.admin") {
                     default = Permission.Default.OP
@@ -157,16 +209,5 @@ sourceSets.main {
                 }
             }
         }
-    }
-}
-
-fun Provider<MinimalExternalModuleDependency>.asString(): String {
-    val dependency = this.get()
-    return dependency.module.toString() + ":" + dependency.versionConstraint.toString()
-}
-
-fun Provider<ExternalModuleDependencyBundle>.asString(): List<String> {
-    return this.get().map { dependency ->
-        "${dependency.group}:${dependency.name}:${dependency.version}"
     }
 }
