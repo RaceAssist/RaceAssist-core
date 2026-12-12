@@ -9,17 +9,13 @@ exposed = "0.53.0"
 cloud = "2.1.0"
 cloud-minecraft = "2.0.1"
 if = "0.10.16"
-mysql-connector-java = "8.0.33"
-sqlite-jdbc = "3.46.0.1"
 mockBukkit = "3.89.0"
 mockk = "1.13.11"
 junitJupiter = "5.10.3"
 koinTest = "3.5.6"
 koinTestJunit5 = "3.5.6"
-kotlinx-datetime = "0.6.0"
 kotlinx-serialization = "1.7.1"
 kotlin-result = "2.0.0"
-gson = "2.11.0"
 koin-core = "3.5.6"
 vault = "1.7.1"
 
@@ -32,8 +28,6 @@ cloud-kotlin-coroutines-annotations = { group = "org.incendo", name = "cloud-kot
 cloud-paper = { group = "org.incendo", name = "cloud-paper", version.ref = "cloud-minecraft" }
 cloud-minecraft-extras = { group = "org.incendo", name = "cloud-minecraft-extras", version.ref = "cloud-minecraft" }
 inventoryframework = { group = "com.github.stefvanschie.inventoryframework", name = "IF", version.ref = "if" }
-mysql-connector-java = { group = "mysql", name = "mysql-connector-java", version.ref = "mysql-connector-java" }
-sqlite-jdbc = { group = "org.xerial", name = "sqlite-jdbc", version.ref = "sqlite-jdbc" }
 ktor-serialization-kotlinxJson = { group = "io.ktor", name = "ktor-serialization-kotlinx-json", version.ref = "ktor" }
 ktor-client-core = { group = "io.ktor", name = "ktor-client-core", version.ref = "ktor" }
 ktor-client-java = { group = "io.ktor", name = "ktor-client-java", version.ref = "ktor" }
@@ -46,11 +40,8 @@ exposed-java-time = { group = "org.jetbrains.exposed", name = "exposed-java-time
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutine" }
 mccoroutine-bukkit-api = { group = "com.github.shynixn.mccoroutine", name = "mccoroutine-bukkit-api", version.ref = "mccoroutine" }
 mccoroutine-bukkit-core = { group = "com.github.shynixn.mccoroutine", name = "mccoroutine-bukkit-core", version.ref = "mccoroutine" }
-kotlinx-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "kotlinx-datetime" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
-kotlinx-serialization-hocon = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-hocon", version.ref = "kotlinx-serialization" }
 kotlin-result = { group = "com.michael-bull.kotlin-result", name = "kotlin-result", version.ref = "kotlin-result" }
-gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
 koin-core = { group = "io.insert-koin", name = "koin-core", version.ref = "koin-core" }
 
 

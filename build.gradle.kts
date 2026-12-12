@@ -36,8 +36,8 @@ dependencies {
     implementation(libs.bundles.command)
 
     implementation(libs.inventoryframework)
-    implementation(libs.mysql.connector.java)
-    implementation(libs.sqlite.jdbc)
+    // JDBC drivers (MySQL / SQLite) are not bundled: Paper ships both on the server classpath,
+    // and the plugin class loader asks the server first, so a bundled copy was never used.
 
     implementation(libs.bundles.ktor.client)
 
@@ -45,14 +45,9 @@ dependencies {
 
     implementation(libs.bundles.coroutines)
 
-
-    implementation(libs.kotlinx.datetime)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.kotlinx.serialization.hocon)
 
     implementation(libs.kotlin.result)
-
-    implementation(libs.gson)
 
     implementation(libs.koin.core)
 }
@@ -65,13 +60,6 @@ kotlin {
 }
 
 val pluginGroup = "dev.nikomaru.raceassist"
-
-tasks.named("compileKotlin", org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile::class.java) {
-    compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_17)
-    }
-}
-
 
 tasks {
     compileKotlin {
@@ -106,9 +94,6 @@ tasks {
         downloadPlugins {
             downloadPlugins.from(plugins)
         }
-    }
-    wrapper {
-        distributionType = Wrapper.DistributionType.ALL
     }
 }
 sourceSets.main {
@@ -177,25 +162,6 @@ sourceSets.main {
         }
     }
 }
-
-//tasks.withType<DokkaTask>().configureEach {
-//    dokkaSourceSets {
-//        configureEach {
-//            perPackageOption {
-//                matchingRegex.set(".*")
-//                suppress.set(true)
-//            }
-//            perPackageOption {
-//                matchingRegex.set("dev.nikomaru.raceassist.api.core.*")
-//                suppress.set(false)
-//            }
-//            perPackageOption {
-//                matchingRegex.set(".*\\.data.*")
-//                suppress.set(false)
-//            }
-//        }
-//    }
-//}
 
 fun Provider<MinimalExternalModuleDependency>.asString(): String {
     val dependency = this.get()
