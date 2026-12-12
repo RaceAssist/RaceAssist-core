@@ -58,4 +58,5 @@ allprojects {
 
 dependencies {
     dokka(project(":paper"))
+    dokka(project(":api"))
 }

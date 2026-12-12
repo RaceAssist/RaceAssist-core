@@ -13,6 +13,7 @@ plugins {
 version = project.version.toString()
 
 dependencies {
+    implementation(project(":api"))
     compileOnly(libs.paper.api)
 
     compileOnly(libs.vault.api)

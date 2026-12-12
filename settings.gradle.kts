@@ -17,3 +17,4 @@ buildCache {
     }
 }
 include("paper")
+include("api")
