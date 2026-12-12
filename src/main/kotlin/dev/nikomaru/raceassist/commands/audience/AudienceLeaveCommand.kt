@@ -28,7 +28,7 @@ import dev.nikomaru.raceassist.utils.Utils.audience
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-@Command("ra|RaceAssist audience")
+@Command("ra|raceassist audience")
 class AudienceLeaveCommand {
     @Permission("raceassist.commands.audience.leave")
     @Command("leave <raceId>")

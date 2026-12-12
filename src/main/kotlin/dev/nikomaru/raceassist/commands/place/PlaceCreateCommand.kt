@@ -28,7 +28,7 @@ import dev.nikomaru.raceassist.utils.lang.Lang.sendI18nRichMessage
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-@Command("ra|RaceAssist place")
+@Command("ra|raceassist place")
 class PlaceCreateCommand {
 
     @Permission("raceassist.commands.place.reverse")

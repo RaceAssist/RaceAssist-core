@@ -29,7 +29,7 @@ import dev.nikomaru.raceassist.utils.Utils.locale
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 
-@Command("ra|RaceAssist audience")
+@Command("ra|raceassist audience")
 class AudienceListCommand {
     @Permission("raceassist.commands.audience.list")
     @Command("list <operateRaceId>")

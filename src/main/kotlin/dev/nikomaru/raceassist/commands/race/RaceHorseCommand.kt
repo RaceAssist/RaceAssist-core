@@ -30,7 +30,7 @@ import org.bukkit.command.CommandSender
 import org.bukkit.entity.Horse
 import org.bukkit.entity.Player
 
-@Command("ra|RaceAssist race horse")
+@Command("ra|raceassist race horse")
 @Permission("raceassist.commands.race.horse")
 class RaceHorseCommand {
 

@@ -27,7 +27,7 @@ import dev.nikomaru.raceassist.data.value.OperateRaceId
 import dev.nikomaru.raceassist.utils.Utils.locale
 import org.bukkit.command.CommandSender
 
-@Command("ra|RaceAssist player")
+@Command("ra|raceassist player")
 class PlayerDeleteCommand {
 
     @Permission("raceassist.commands.player.delete")

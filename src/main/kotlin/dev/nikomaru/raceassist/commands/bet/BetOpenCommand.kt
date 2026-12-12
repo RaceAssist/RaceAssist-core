@@ -33,7 +33,7 @@ import kotlinx.coroutines.withContext
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-@Command("ra|RaceAssist bet")
+@Command("ra|raceassist bet")
 class BetOpenCommand {
     @Permission("raceassist.commands.bet.open")
     @Command("open <raceId>")

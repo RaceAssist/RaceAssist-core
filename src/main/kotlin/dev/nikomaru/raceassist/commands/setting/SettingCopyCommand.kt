@@ -30,7 +30,7 @@ import dev.nikomaru.raceassist.data.value.RaceId
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-@Command("ra|RaceAssist setting")
+@Command("ra|raceassist setting")
 class SettingCopyCommand {
 
     @Permission("raceassist.commands.setting.copy")

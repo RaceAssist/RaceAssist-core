@@ -28,7 +28,7 @@ import dev.nikomaru.raceassist.utils.Utils.locale
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 
-@Command("ra|RaceAssist setting")
+@Command("ra|raceassist setting")
 @Permission("raceassist.commands.setting.replacement")
 class SettingReplacemcntCommand {
 

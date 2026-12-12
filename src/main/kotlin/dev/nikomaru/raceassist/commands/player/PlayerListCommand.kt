@@ -25,7 +25,7 @@ import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import org.bukkit.command.CommandSender
 
-@Command("ra|RaceAssist player")
+@Command("ra|raceassist player")
 class PlayerListCommand {
 
     @Permission("raceassist.commands.player.list")

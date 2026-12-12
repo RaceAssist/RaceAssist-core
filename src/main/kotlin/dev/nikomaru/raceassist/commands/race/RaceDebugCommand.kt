@@ -47,7 +47,7 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import kotlin.math.roundToInt
 
-@Command("ra|RaceAssist race")
+@Command("ra|raceassist race")
 class RaceDebugCommand : KoinComponent {
     val plugin: RaceAssist by inject()
 

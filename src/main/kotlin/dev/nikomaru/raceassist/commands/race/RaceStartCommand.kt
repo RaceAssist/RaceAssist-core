@@ -35,7 +35,7 @@ import dev.nikomaru.raceassist.data.value.OperateRaceId
 import kotlinx.coroutines.delay
 import org.bukkit.command.CommandSender
 
-@Command("ra|RaceAssist race")
+@Command("ra|raceassist race")
 class RaceStartCommand {
 
     companion object {

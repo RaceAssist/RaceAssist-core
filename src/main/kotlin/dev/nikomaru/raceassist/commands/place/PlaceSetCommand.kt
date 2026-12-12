@@ -31,7 +31,7 @@ import dev.nikomaru.raceassist.utils.Utils.circuitPlaceId
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-@Command("ra|RaceAssist place")
+@Command("ra|raceassist place")
 class PlaceSetCommand {
     @Permission("raceassist.commands.place.set")
     @Command("set <operatePlaceId> <type>")

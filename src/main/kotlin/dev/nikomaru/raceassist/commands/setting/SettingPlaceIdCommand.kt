@@ -26,7 +26,7 @@ import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import org.bukkit.command.CommandSender
 
-@Command("ra|RaceAssist setting")
+@Command("ra|raceassist setting")
 class SettingPlaceIdCommand {
 
     @Permission("raceassist.commands.setting.placeId")

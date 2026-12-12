@@ -28,7 +28,7 @@ import dev.nikomaru.raceassist.data.value.OperateRaceId
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-@Command("ra|RaceAssist setting")
+@Command("ra|raceassist setting")
 class SettingLapCommand {
     @Permission("raceassist.commands.setting.lap")
     @Command("lap <operateRaceId> <lap>")

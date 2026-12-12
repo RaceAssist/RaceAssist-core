@@ -28,7 +28,7 @@ import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 import java.util.*
 
-@Command("ra|RaceAssist setting")
+@Command("ra|raceassist setting")
 class SettingViewCommand {
 
     @Command("view <operateRaceId>")

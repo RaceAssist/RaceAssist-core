@@ -28,7 +28,7 @@ import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-@Command("ra|RaceAssist place")
+@Command("ra|raceassist place")
 class PlaceReverseCommand {
     @Permission("raceassist.commands.place.reverse")
     @Command("reverse <operatePlaceId>")

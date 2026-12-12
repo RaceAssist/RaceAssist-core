@@ -33,7 +33,7 @@ import dev.nikomaru.raceassist.data.value.RaceId
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-@Command("ra|RaceAssist setting")
+@Command("ra|raceassist setting")
 class SettingCreateCommand {
     @Permission("raceassist.commands.setting.create")
     @Command("create <raceId> <placeId>")

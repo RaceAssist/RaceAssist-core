@@ -27,7 +27,7 @@ import dev.nikomaru.raceassist.utils.lang.Lang
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-@Command("ra|RaceAssist audience")
+@Command("ra|raceassist audience")
 class AudienceJoinCommand {
     @Permission("raceassist.commands.audience.join")
     @Command("join <raceId>")

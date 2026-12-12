@@ -27,7 +27,7 @@ import dev.nikomaru.raceassist.utils.Utils.stop
 import kotlinx.coroutines.delay
 import org.bukkit.command.CommandSender
 
-@Command("ra|RaceAssist race")
+@Command("ra|raceassist race")
 class RaceStopCommand {
     @Permission("raceassist.commands.race.stop")
     @Command("stop <operateRaceId>")

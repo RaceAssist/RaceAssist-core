@@ -28,7 +28,7 @@ import dev.nikomaru.raceassist.utils.Utils.locale
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 
-@Command("ra|RaceAssist player")
+@Command("ra|raceassist player")
 class PlayerRemoveCommand {
     @Permission("raceassist.commands.player.remove")
     @Command("remove <operateRaceId> <playerName>")

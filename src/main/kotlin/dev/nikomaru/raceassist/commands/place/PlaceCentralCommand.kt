@@ -31,7 +31,7 @@ import dev.nikomaru.raceassist.utils.Utils.centralPlaceId
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-@Command("ra|RaceAssist place")
+@Command("ra|raceassist place")
 class PlaceCentralCommand {
     @Permission("raceassist.commands.place.central")
     @Command("central <operatePlaceId>")

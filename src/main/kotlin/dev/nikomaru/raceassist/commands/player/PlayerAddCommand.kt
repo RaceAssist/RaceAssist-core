@@ -29,7 +29,7 @@ import org.bukkit.Bukkit
 import org.bukkit.OfflinePlayer
 import org.bukkit.command.CommandSender
 
-@Command("ra|RaceAssist player")
+@Command("ra|raceassist player")
 class PlayerAddCommand {
 
     @Permission("raceassist.commands.player.add")

@@ -27,7 +27,7 @@ import dev.nikomaru.raceassist.utils.Utils.canSetOutsideCircuit
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-@Command("ra|RaceAssist place")
+@Command("ra|raceassist place")
 class PlaceFinishCommand {
     @Permission("raceassist.commands.place.finish")
     @Command("finish")

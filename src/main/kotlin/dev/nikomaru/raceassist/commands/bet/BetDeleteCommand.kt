@@ -26,7 +26,7 @@ import dev.nikomaru.raceassist.data.value.OperateRaceId
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-@Command("ra|RaceAssist bet")
+@Command("ra|raceassist bet")
 class BetDeleteCommand {
     @Permission("raceassist.commands.bet.delete")
     @Command("delete <operateRaceId>")

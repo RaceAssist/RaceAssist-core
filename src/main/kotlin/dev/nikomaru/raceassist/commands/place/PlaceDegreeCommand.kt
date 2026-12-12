@@ -29,7 +29,7 @@ import dev.nikomaru.raceassist.utils.Utils.getRaceDegree
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-@Command("ra|RaceAssist place")
+@Command("ra|raceassist place")
 class PlaceDegreeCommand {
     @Permission("raceassist.commands.place.degree")
     @Command("degree <operatePlaceId>")

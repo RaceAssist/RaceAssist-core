@@ -29,7 +29,7 @@ import dev.nikomaru.raceassist.data.value.OperateRaceId
 import dev.nikomaru.raceassist.utils.Utils.locale
 import org.bukkit.command.CommandSender
 
-@Command("ra|RaceAssist bet")
+@Command("ra|raceassist bet")
 class BetCanCommand {
     @Permission("raceassist.commands.bet.can")
     @Command("can <operateRaceId> <type>")
