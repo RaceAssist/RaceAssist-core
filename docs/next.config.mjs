@@ -2,7 +2,7 @@ import { createMDX } from "fumadocs-mdx/next";
 
 const withMDX = createMDX();
 
-// GitHub Pages serves the site under /<repository>, so the deploy workflow sets BASE_PATH
+// Set BASE_PATH only when the site is served under a sub-path; race-assist.plugin.morino.party serves it at the root
 const basePath = process.env.BASE_PATH || "";
 
 /** @type {import('next').NextConfig} */

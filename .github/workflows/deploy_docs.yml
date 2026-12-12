@@ -96,12 +96,9 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
 
-      # GitHub Pages はプロジェクトサイトを https://<owner>.github.io/<repository>/ で公開するため、
-      # リポジトリ名をベースパスにする
+      # The site is served at the root of race-assist.plugin.morino.party, so it is built without a base path
       - name: Build
         working-directory: docs
-        env:
-          BASE_PATH: /${{ github.event.repository.name }}
         run: |
           pnpm run build
 
