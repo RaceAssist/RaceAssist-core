@@ -22,7 +22,7 @@ import com.github.stefvanschie.inventoryframework.gui.type.ChestGui
 import com.github.stefvanschie.inventoryframework.pane.StaticPane
 import com.github.stefvanschie.inventoryframework.pane.util.Slot
 import dev.nikomaru.raceassist.RaceAssist
-import dev.nikomaru.raceassist.api.VaultAPI
+import dev.nikomaru.raceassist.api.core.manager.PlaceBetsResult
 import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
 import dev.nikomaru.raceassist.games.bet.BetUtils
 import dev.nikomaru.raceassist.utils.lang.Lang
@@ -35,7 +35,6 @@ import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.ItemMeta
 import org.bukkit.inventory.meta.SkullMeta
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -45,7 +44,6 @@ class BetGui : KoinComponent {
     private var odds: HashMap<OfflinePlayer, Double> = HashMap()
 
     private val plugin: RaceAssist by inject()
-    private val economy = VaultAPI.getEconomy()
 
     private lateinit var gui: ChestGui
     private lateinit var pane: StaticPane
@@ -313,24 +311,23 @@ class BetGui : KoinComponent {
         accept.itemMeta = acceptMeta
         val item = GuiItem(accept) {
             val betManager = RaceAssist.api.getBetManager(raceId)!!
-            val betUnit = betManager.getBetUnit()
-            if (economy.getBalance(player) < (getAllBet() * betUnit)) {
-                noticeNoMoney()
-                return@GuiItem
-            }
-            if (getAllBet() == 0) {
-                noticeNoBet()
-                return@GuiItem
-            }
-            player.playSound(player.location, Sound.ENTITY_PLAYER_LEVELUP, 0.5f, 1f)
-            player.closeInventory()
-            transaction {
-                BetUtils.tempBetDataList.stream().filter {
-                    it.raceId == raceId && it.player == player && it.betPerUnit != 0
-                }.forEach {
-                    betManager.pushBet(it.player, it.jockey, it.betPerUnit)
+            val units = BetUtils.tempBetDataList
+                .filter { it.raceId == raceId && it.player == player }
+                .associate { it.jockey.uniqueId to it.betPerUnit }
+            when (betManager.placeBets(player, units)) {
+                PlaceBetsResult.NoMoney -> noticeNoMoney()
+                PlaceBetsResult.NoBets -> noticeNoBet()
+                is PlaceBetsResult.Placed -> {
+                    player.playSound(player.location, Sound.ENTITY_PLAYER_LEVELUP, 0.5f, 1f)
+                    player.closeInventory()
+                    BetUtils.tempBetDataList.removeIf { it.raceId == raceId && it.player == player }
                 }
-                BetUtils.tempBetDataList.removeIf { it.raceId == raceId && it.player == player }
+                // Betting closed or the jockeys changed while the GUI was open
+                else -> {
+                    player.closeInventory()
+                    BetUtils.tempBetDataList.removeIf { it.raceId == raceId && it.player == player }
+                    player.sendMessage(Lang.getComponent("now-cannot-bet-race", player.locale()))
+                }
             }
         }
         return item

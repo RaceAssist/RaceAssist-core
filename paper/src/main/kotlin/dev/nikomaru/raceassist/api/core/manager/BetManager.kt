@@ -179,10 +179,49 @@ class BetManager(val raceId: IdentifiableRaceId) : KoinComponent {
     }
 
     /**
+     * Places one player's bets on this race after checking every rule a bet must pass.
      *
+     * The betting GUI and the HTTP API both place bets through this function, so the rules live here only.
+     * Nothing is placed unless all of them hold: betting is open, every unit count is 0 or more and at least one is
+     * above 0, every jockey rides in this race, and the player can pay the total.
      *
+     * Call it on the server thread: the balance check and the withdrawals must not interleave with another bet.
+     *
+     * @param player the player who pays
+     * @param units bet units per jockey UUID; jockeys with 0 units are skipped
+     * @return the placed bets, or the reason nothing was placed
      */
+    fun placeBets(player: OfflinePlayer, units: Map<UUID, Int>): PlaceBetsResult {
+        if (!getAvailable()) return PlaceBetsResult.Closed
+        if (units.values.any { it < 0 }) return PlaceBetsResult.InvalidUnits
 
+        val jockeys = RaceAssist.api.getRaceManager(raceId)?.getJockeys()?.associateBy { it.uniqueId }
+            ?: return PlaceBetsResult.Closed
+        units.keys.firstOrNull { it !in jockeys }?.let { return PlaceBetsResult.UnknownJockey(it) }
+
+        val bets = units.filterValues { it > 0 }
+        if (bets.isEmpty()) return PlaceBetsResult.NoBets
+
+        // Sum as Long: a large unit count must not wrap around and slip past the balance check
+        val total = bets.values.sumOf { it.toLong() } * getBetUnit()
+        // BetList stores each amount as an Int
+        if (total > Int.MAX_VALUE) return PlaceBetsResult.InvalidUnits
+        if (VaultAPI.getEconomy().getBalance(player) < total) return PlaceBetsResult.NoMoney
+
+        val placed = transaction {
+            bets.mapNotNull { (jockeyId, count) ->
+                val (error, betId, price) = pushBet(player, jockeys.getValue(jockeyId), count)
+                // Checked above; it can only fail if the economy changed the balance in between
+                if (error != null) null else PlacedBet(betId!!, jockeys.getValue(jockeyId), price)
+            }
+        }
+        return PlaceBetsResult.Placed(placed)
+    }
+
+    /**
+     * Places a single bet. It checks only the balance and that betting is open; [placeBets] checks every rule.
+     * @return the error, the bet's row id and the amount paid
+     */
     fun pushBet(player: OfflinePlayer, jockey: OfflinePlayer, multiple: Int): Triple<BetError?, UUID?, Int> {
         val uniqueId = UUID.randomUUID()
         val price = multiple * getBetUnit()
