@@ -46,7 +46,7 @@ object Lang : KoinComponent {
                 plugin.logger.info("Loading lang file for $locale")
                 conf.load(
                     InputStreamReader(
-                        this.javaClass.classLoader.getResourceAsStream("lang/$locale.properties")!!,
+                        Lang::class.java.classLoader.getResourceAsStream("lang/$locale.properties")!!,
                         "UTF-8"
                     )
                 )

@@ -126,7 +126,7 @@ open class RaceAssist : SuspendingJavaPlugin(), RaceAssistAPI, KoinComponent {
             val conf = Properties()
             conf.load(
                 InputStreamReader(
-                    this.javaClass.classLoader.getResourceAsStream("MapColorDefault.properties")!!,
+                    RaceAssist::class.java.classLoader.getResourceAsStream("MapColorDefault.properties")!!,
                     "UTF-8"
                 )
             )
