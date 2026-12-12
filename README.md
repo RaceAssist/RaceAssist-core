@@ -1,38 +1,93 @@
-# RaceAssist-core
+# RaceAssist
 
-[![FOSSA Status](https://app.fossa.com/api/projects/custom%2B27464%2Fgithub.com%2FNlkomaru%2FRaceAssist-advance.svg?type=shield)](https://app.fossa.com/projects/custom%2B27464%2Fgithub.com%2FNlkomaru%2FRaceAssist-advance?ref=badge_shield)
 [![Check pull request](https://github.com/morinoparty/RaceAssist-core/actions/workflows/check_pull_request.yml/badge.svg)](https://github.com/morinoparty/RaceAssist-core/actions/workflows/check_pull_request.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
-RaceAssist is a plugin that enables horse races and other races to be conducted within Minecraft.
+Minecraft（Paper）上で競馬をはじめとする各種レースを運営できるプラグインです。
 
-[![RaceAssits-example](https://i.ytimg.com/vi/JR7l4XLi_Qs/hqdefault.jpg?sqp=-oaymwEcCPYBEIoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLD7usjv7AlQ5sfs1cAZFNfWl_i_Ug)](https://www.youtube.com/watch?v=JR7l4XLi_Qs&)
+[![RaceAssist デモ動画](https://i.ytimg.com/vi/JR7l4XLi_Qs/hqdefault.jpg)](https://www.youtube.com/watch?v=JR7l4XLi_Qs)
 
-## Wiki
+## 機能
 
-[Wiki](https://github.com/morinoparty/RaceAssist-core/wiki)
+- **コース登録とレース運営**: 管理者が閉じた非交差周回コースの内周・外周境界（`place`）を登録し、レースの作成およびスタッフ・騎手（参加者）の登録を行います。各走者のコース中心からの角度（`atan`）によりリアルタイムで順位を判定し、周回数をカウントして観客へ順位・フィニッシュを通知します。観客は観戦に参加・退出でき、レース結果と馬のデータが記録されます。
+- **賭けと配当（Vault 連携）**: プレイヤーはゲーム内 GUI から出走者へ賭けることができます。配当は Vault 経済プラグインと連携し、設定可能なレートによるパリミュチュエル方式で算出・払い戻しされます。
+- **コマンド**: メインコマンド `/ra` の配下に `place`、`race` / `setting`、`player`、`bet`、`audience`、`horse` などのサブコマンドを備えています。全コマンド一覧はドキュメントサイトを参照してください。
+- **多言語翻訳**: プレイヤーのクライアント言語に応じてメッセージを表示します。`ja_JP` と `en_US` を同梱し、フォールバック言語は `ja_JP` です。管理者は `plugins/RaceAssist/translation/` に `<locale>.properties` を配置することで言語の上書き・追加が可能です。翻訳プロジェクトは [Crowdin](https://crowdin.com/project/raceassist) で公開しています。
+- **HTTP API（MineAuth 連携・任意）**: [MineAuth](https://github.com/morinoparty/MineAuth) 1.0.3 が導入されている場合、`/api/v1/plugins/raceassist` 配下にエンドポイントをマウントします（MineAuth 未導入時は API のみ無効となり、プラグインは通常通り動作します）。
+  - 公開 `GET`: `/places`, `/places/{placeId}`, `/races`, `/races/{raceId}`, `/races/{raceId}/odds`, `/races/{raceId}/result`, `/horses/{horseId}`
+  - 認証必須: `GET /races/{raceId}/bets`（レースオーナーまたはスタッフ）, `POST /races/{raceId}/bets`（ログイン中プレイヤーとして投票）, `GET /me/bets`
+- **推奨運用・既知の制限事項**:
+  - 中心角（`atan`）で順位を算出するため、コースは交差のない閉じた周回形状である必要があります。
+  - レースは開催ごとに `<レース名>_<回数>` の命名で新規作成してください。`copy` コマンドを使うと、賭けデータ・スタッフ・参加者を除いたレース設定をコピーできます。
 
-## structure
-atanを使用してθを求めその差により順位決定をするためレース場は一周し交差のない形である必要があります。<br>
-今後、交差させたレース場にも対応させるためベクトルによる算出に置き換える予定です。
+## ドキュメント
 
-## Recommended
+詳細なガイドおよびリファレンスは [ドキュメントサイト（Fumadocs）](https://morinoparty.github.io/RaceAssist-core/) を参照してください。
 
-レースごとに新しい名前のレースを作成することを必ずしてください<br>
-copyコマンドを使用すると賭けられたデータ、sheetId、スタッフ、出場者を除きコピーすることができます
+- **introduction**: 概要・導入
+- **administrator**: `commands` / `configuration` / `permissions` / `workflow`
+- **developer**: `building` / `http-api` / `plugin-api`
 
-命名規則 : `<レースの名前>_<回数>`
+## ダウンロードと署名検証
 
+プラグイン JAR は [GitHub Releases](https://github.com/morinoparty/RaceAssist-core/releases) からダウンロードできます。リリース JAR は GitHub Attestations で署名されており、以下のコマンドで検証できます。
 
-## translate 
-plugins/RaceAssist/Lang内に翻訳されたpropertiesファイルを入れるとその言語を使用している場合はその言語が表示されます。 <br>
-標準ではja_JPを使用します。
+```bash
+gh attestation verify <jar-file> --owner morinoparty
+```
 
-[crowdin](https://crowdin.com/project/raceassist)<br>
+## モジュール
 
+| モジュール | 内容 |
+| --- | --- |
+| `api` | 他プラグイン向けの公開 API |
+| `common` | 共通コード・モデル |
+| `paper` | Paper プラグイン実装（コマンド、リスナー、GUI、MineAuth ハンドラ） |
+| `docs` | Fumadocs / Next.js ドキュメントサイト |
 
-## License
+## 技術スタック
 
-[GPLv3ライセンス](https://github.com/morinoparty/RaceAssist-core/blob/master/LICENSE)での公開です。ソースコードの使用規約等はGPLv3ライセンスに従います。
+- Kotlin 2.4 / Java 25
+- Paper API 26.x
+- Incendo Cloud 2（コマンド）
+- Koin（DI）
+- MCCoroutine
+- Exposed（デフォルト SQLite / MySQL）
+- InventoryFramework（GUI）
+- Adventure MiniMessage
+- kotlinx.serialization
+- Vault API
+- MineAuth API
 
-[![FOSSA Status](https://app.fossa.com/api/projects/custom%2B27464%2Fgithub.com%2FNlkomaru%2FRaceAssist-core.svg?type=large)](https://app.fossa.com/projects/custom%2B27464%2Fgithub.com%2FNlkomaru%2FRaceAssist-core?ref=badge_large)
+## 動作要件
+
+### サーバー要件
+
+- Paper 26.x
+- Java 25
+- Vault および Vault 対応経済プラグイン（賭け機能を使用する場合に必要）
+- MineAuth 1.0.3（任意。HTTP API を使用する場合に必要。MineAuth 本体の動作には LuckPerms が必要）
+- 初回起動時のインターネット接続（Paper がライブラリをダウンロードするため）
+
+### 開発要件
+
+- Java 25
+- Gradle Wrapper（リポジトリ同梱）
+- Node.js 22+ および pnpm 10+（ドキュメントのビルド・開発時）
+
+## ビルド・テスト
+
+```bash
+# ビルド（出力先: paper/build/libs/paper-*-all.jar）
+./gradlew build
+
+# テストサーバーの起動（run-paper）
+./gradlew :paper:runServer
+
+# ドキュメント開発サーバーの起動
+cd docs && pnpm install && pnpm dev
+```
+
+## ライセンス
+
+GPL-3.0 ライセンスの下で公開されています。詳細は [LICENSE](LICENSE) を参照してください。
