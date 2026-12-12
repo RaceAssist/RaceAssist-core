@@ -18,6 +18,8 @@ dependencies {
     compileOnly(libs.paper.api)
 
     compileOnly(libs.vault.api)
+    // Optional HTTP API host. At runtime the classes come from the MineAuth plugin (joinClasspath), so it is not bundled.
+    compileOnly(libs.mineauth.api)
     // paper-api no longer exposes json-simple, but the Paper server still ships it at runtime
     compileOnly(libs.json.simple) { isTransitive = false }
 
@@ -127,6 +129,8 @@ sourceSets.main {
             dependencies {
                 // Optional economy provider. Load it first and join its class path so the Vault API classes resolve.
                 server("Vault", load = PaperPluginYaml.Load.BEFORE, required = false, joinClasspath = true)
+                // Optional HTTP API host. Load it first and join its class path so the mineauth-api classes resolve.
+                server("MineAuth", load = PaperPluginYaml.Load.BEFORE, required = false, joinClasspath = true)
             }
             permissions {
                 register("raceassist.admin") {
@@ -179,6 +183,15 @@ sourceSets.main {
                         "raceassist.commands.bet.open",
                         "raceassist.commands.horse.ownerdelete",
                     )
+                }
+                // The HTTP API checks these nodes for players who are often offline. MineAuth evaluates an offline
+                // player through LuckPerms and, when LuckPerms has no value, falls back to the node's own registered
+                // default; an unregistered node would default to OP and refuse every player.
+                register("raceassist.commands.bet.open") {
+                    default = Permission.Default.TRUE
+                }
+                register("raceassist.commands.bet.list") {
+                    default = Permission.Default.OP
                 }
             }
         }
