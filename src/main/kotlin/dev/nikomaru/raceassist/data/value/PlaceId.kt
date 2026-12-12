@@ -6,15 +6,13 @@ interface IdentifiablePlaceId{
 }
 
 
-@JvmInline
-value class PlaceId(override val placeId: String): IdentifiablePlaceId{
+data class PlaceId(override val placeId: String): IdentifiablePlaceId{
     override fun toString(): String {
         return placeId
     }
 }
 
-@JvmInline
-value class OperatePlaceId(override val placeId: String): IdentifiablePlaceId{
+data class OperatePlaceId(override val placeId: String): IdentifiablePlaceId{
     override fun toString(): String {
         return placeId
     }
