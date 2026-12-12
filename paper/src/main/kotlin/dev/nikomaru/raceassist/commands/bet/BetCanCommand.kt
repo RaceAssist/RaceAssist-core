@@ -17,12 +17,12 @@
 
 package dev.nikomaru.raceassist.games.bet.commands
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
@@ -48,10 +48,10 @@ class BetCanCommand {
         RaceAssist.api.getBetManager(raceId)!!.setAvailable(available)
         if (available) {
             // 賭けを有効化
-            sender.sendMessage(Lang.getComponent("can-bet-this-raceid", sender.locale(), raceId))
+            sender.sendMessage(Component.translatable("raceassist.can-bet-this-raceid", Component.text(raceId.toString())))
         } else {
             // 賭けを無効化
-            sender.sendMessage(Lang.getComponent("cannot-bet-this-raceid", sender.locale(), raceId))
+            sender.sendMessage(Component.translatable("raceassist.cannot-bet-this-raceid", Component.text(raceId.toString())))
         }
 
     }

@@ -17,11 +17,11 @@
 
 package dev.nikomaru.raceassist.commands.place
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.games.race.utils.InsideCircuit
 import dev.nikomaru.raceassist.games.race.utils.OutsideCircuit
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.utils.Utils.canSetInsideCircuit
 import dev.nikomaru.raceassist.utils.Utils.canSetOutsideCircuit
 import org.bukkit.command.CommandSender
@@ -38,18 +38,18 @@ class PlaceFinishCommand {
         }
 
         if (canSetOutsideCircuit[sender.uniqueId] == true && canSetInsideCircuit[sender.uniqueId] == true) {
-            sender.sendMessage(Lang.getComponent("now-you-not-setting-mode", sender.locale()))
+            sender.sendMessage(Component.translatable("raceassist.now-you-not-setting-mode"))
             return
         }
         if (canSetInsideCircuit[sender.uniqueId] == true) {
             canSetInsideCircuit.remove(sender.uniqueId)
             InsideCircuit.finish(sender)
-            sender.sendMessage(Lang.getComponent("to-finish-inside-course-setting", sender.locale()))
+            sender.sendMessage(Component.translatable("raceassist.to-finish-inside-course-setting"))
         }
         if (canSetOutsideCircuit[sender.uniqueId] == true) {
             canSetOutsideCircuit.remove(sender.uniqueId)
             OutsideCircuit.finish(sender)
-            sender.sendMessage(Lang.getComponent("to-finish-outside-course-setting", sender.locale()))
+            sender.sendMessage(Component.translatable("raceassist.to-finish-outside-course-setting"))
         }
 
     }

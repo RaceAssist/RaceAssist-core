@@ -17,9 +17,9 @@
 
 package dev.nikomaru.raceassist.commands.race
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.*
 import dev.nikomaru.raceassist.RaceAssist
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import dev.nikomaru.raceassist.utils.Utils.locale
@@ -65,9 +65,8 @@ class RaceHorseCommand {
        @Argument(value = "operateRaceId") raceId: OperateRaceId,
         @Argument(value = "playerName", suggestions = SuggestionId.PLAYER_NAME) playerName: String
     ) {
-        val locale = sender.locale()
         val player = Bukkit.getOfflinePlayerIfCached(playerName)
-            ?: return sender.sendMessage(Lang.getComponent("player-add-not-exist", locale))
+            ?: return sender.sendMessage(Component.translatable("raceassist.player-add-not-exist"))
         val raceManager = RaceAssist.api.getRaceManager(raceId)
         if (raceManager?.senderHasControlPermission(sender) != true) return
         raceManager.removeHorse(player.uniqueId)
@@ -102,7 +101,6 @@ class RaceHorseCommand {
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId
     ) {
-        val locale = sender.locale()
         val raceManager = RaceAssist.api.getRaceManager(raceId)
         if (raceManager?.senderHasControlPermission(sender) != true) return
         raceManager.deleteHorse()

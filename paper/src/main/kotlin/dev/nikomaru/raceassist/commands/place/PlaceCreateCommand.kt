@@ -17,6 +17,7 @@
 
 package dev.nikomaru.raceassist.commands.place
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.Permission
@@ -24,7 +25,6 @@ import org.incendo.cloud.annotations.Regex
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.data.value.CommonId
 import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
-import dev.nikomaru.raceassist.utils.lang.Lang.sendI18nRichMessage
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
@@ -38,14 +38,14 @@ class PlaceCreateCommand {
         @Argument(value = "placeId") @Regex(value = CommonId.ID_REGEX) placeId: IdentifiablePlaceId
     ) {
         if (sender !is Player) {
-            sender.sendI18nRichMessage("only-player-can-do-this")
+            sender.sendMessage(Component.translatable("raceassist.only-player-can-do-this"))
             return
         }
 
         RaceAssist.api.getDataManager().createPlace(placeId, sender)
 
 
-        sender.sendI18nRichMessage("place-created", placeId)
+        sender.sendMessage(Component.translatable("raceassist.place-created", Component.text(placeId.toString())))
 
     }
 }

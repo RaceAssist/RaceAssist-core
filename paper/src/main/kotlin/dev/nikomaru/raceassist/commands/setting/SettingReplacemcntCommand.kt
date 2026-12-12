@@ -17,11 +17,11 @@
 
 package dev.nikomaru.raceassist.commands.setting
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import dev.nikomaru.raceassist.utils.Utils.locale
@@ -41,18 +41,12 @@ class SettingReplacemcntCommand {
     ) {
         val raceManager = RaceAssist.api.getRaceManager(raceId)
         if (raceManager?.senderHasControlPermission(sender) != true) return
-        val locale = sender.locale()
         val player = Bukkit.getOfflinePlayerIfCached(playerName)
-            ?: return sender.sendMessage(Lang.getComponent("player-add-not-exist", locale))
+            ?: return sender.sendMessage(Component.translatable("raceassist.player-add-not-exist"))
 
         raceManager.setReplacement(player.uniqueId, replacement)
         sender.sendMessage(
-            Lang.getComponent(
-                "command-result-replacement-set-success",
-                locale,
-                player.name,
-                replacement
-            )
+            Component.translatable("raceassist.command-result-replacement-set-success", Component.text(player.name.toString()), Component.text(replacement))
         )
 
     }
@@ -65,12 +59,11 @@ class SettingReplacemcntCommand {
     ) {
         val raceManager = RaceAssist.api.getRaceManager(raceId)
         if (raceManager?.senderHasControlPermission(sender) != true) return
-        val locale = sender.locale()
         val player = Bukkit.getOfflinePlayerIfCached(playerName)
-            ?: return sender.sendMessage(Lang.getComponent("player-add-not-exist", locale))
+            ?: return sender.sendMessage(Component.translatable("raceassist.player-add-not-exist"))
 
         raceManager.removeReplacement(player.uniqueId)
-        sender.sendMessage(Lang.getComponent("command-result-replacement-remove-success", locale))
+        sender.sendMessage(Component.translatable("raceassist.command-result-replacement-remove-success"))
     }
 
     @Command("replacement delete <operateRaceId>")
@@ -80,10 +73,9 @@ class SettingReplacemcntCommand {
     ) {
         val raceManager = RaceAssist.api.getRaceManager(raceId)
         if (raceManager?.senderHasControlPermission(sender) != true) return
-        val locale = sender.locale()
 
         raceManager.deleteReplacement()
-        sender.sendMessage(Lang.getComponent("command-result-delete-success", locale))
+        sender.sendMessage(Component.translatable("raceassist.command-result-delete-success"))
 
     }
 
@@ -94,20 +86,14 @@ class SettingReplacemcntCommand {
     ) {
         val raceManager = RaceAssist.api.getRaceManager(raceId)
         if (raceManager?.senderHasControlPermission(sender) != true) return
-        val locale = sender.locale()
         val replacement = raceManager.getReplacement()
         if (replacement.isEmpty()) {
-            sender.sendMessage(Lang.getComponent("command-result-replacement-list-empty", locale))
+            sender.sendMessage(Component.translatable("raceassist.command-result-replacement-list-empty"))
             return
         }
         replacement.forEach { (t, u) ->
             sender.sendMessage(
-                Lang.getComponent(
-                    "command-result-replacement-list-message",
-                    locale,
-                    Bukkit.getOfflinePlayer(t).name,
-                    u
-                )
+                Component.translatable("raceassist.command-result-replacement-list-message", Component.text(Bukkit.getOfflinePlayer(t).name.toString()), Component.text(u))
             )
         }
 

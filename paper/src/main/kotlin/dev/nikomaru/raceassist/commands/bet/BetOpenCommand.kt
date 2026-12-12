@@ -17,6 +17,7 @@
 
 package dev.nikomaru.raceassist.games.bet.commands
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Command
@@ -24,7 +25,6 @@ import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.games.bet.BetUtils
 import dev.nikomaru.raceassist.games.bet.gui.BetGui
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.RaceId
 import dev.nikomaru.raceassist.utils.coroutines.minecraft
@@ -47,9 +47,9 @@ class BetOpenCommand {
             return
         }
         val betManager = RaceAssist.api.getBetManager(raceId)
-            ?: return sender.sendMessage(Lang.getComponent("no-exist-this-raceid-race", sender.locale()))
+            ?: return sender.sendMessage(Component.translatable("raceassist.no-exist-this-raceid-race", Component.text(raceId.toString())))
         if (!betManager.getAvailable()) {
-            sender.sendMessage(Lang.getComponent("now-cannot-bet-race", sender.locale()))
+            sender.sendMessage(Component.translatable("raceassist.now-cannot-bet-race"))
             return
         }
         BetUtils.removePlayerTempBetData(sender)

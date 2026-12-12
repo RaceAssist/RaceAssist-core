@@ -17,13 +17,13 @@
 
 package dev.nikomaru.raceassist.games.bet.commands
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.Permission
 import org.incendo.cloud.annotation.specifier.Range
 import dev.nikomaru.raceassist.RaceAssist
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import dev.nikomaru.raceassist.utils.Utils.locale
@@ -39,11 +39,10 @@ class BetRateCommand {
        @Argument(value = "operateRaceId") raceId: OperateRaceId,
         @Argument(value = "rate") @Range(min = "0", max = "100") rate: Int
     ) {
-        val locale = sender.locale()
         if (RaceAssist.api.getRaceManager(raceId)?.senderHasControlPermission(sender) != true) return
         val betManager = RaceAssist.api.getBetManager(raceId)
-            ?: return sender.sendMessage(Lang.getComponent("no-exist-this-raceid-race", sender.locale()))
+            ?: return sender.sendMessage(Component.translatable("raceassist.no-exist-this-raceid-race", Component.text(raceId.toString())))
         betManager.setReturnPercent(rate)
-        sender.sendMessage(Lang.getComponent("change-bet-rate-message", locale, raceId, rate))
+        sender.sendMessage(Component.translatable("raceassist.change-bet-rate-message", Component.text(raceId.toString()), Component.text(rate.toString())))
     }
 }

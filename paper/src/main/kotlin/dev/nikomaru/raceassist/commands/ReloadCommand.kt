@@ -20,18 +20,23 @@ package dev.nikomaru.raceassist.commands
 import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.Permission
+import dev.nikomaru.raceassist.api.core.manager.TranslateManager
 import dev.nikomaru.raceassist.utils.files.Config
 import org.bukkit.command.CommandSender
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
 
 @Command("ra|raceassist")
-class ReloadCommand {
+class ReloadCommand : KoinComponent {
+    private val translateManager: TranslateManager by inject()
 
     @Command("reload")
     @Permission("raceassist.commands.reload")
     @CommandDescription("help command")
     fun reload(sender: CommandSender) {
         Config.reload()
-        sender.sendMessage("Reloaded config")
+        translateManager.reload()
+        sender.sendMessage("Reloaded config and translations")
     }
 
 }

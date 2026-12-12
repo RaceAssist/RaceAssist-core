@@ -16,8 +16,8 @@
  */
 package dev.nikomaru.raceassist.event.place
 
+import net.kyori.adventure.text.Component
 import dev.nikomaru.raceassist.games.race.utils.OutsideCircuit
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.utils.Utils.canSetOutsideCircuit
 import dev.nikomaru.raceassist.utils.Utils.circuitPlaceId
 import org.bukkit.event.EventHandler
@@ -34,12 +34,12 @@ class SetOutsideCircuitEvent : Listener {
         }
         val player = event.player
         if (event.action == Action.RIGHT_CLICK_AIR || (event.action == Action.RIGHT_CLICK_BLOCK)) {
-            player.sendMessage(Lang.getComponent("to-suspend-process", player.locale()))
+            player.sendMessage(Component.translatable("raceassist.to-suspend-process"))
             canSetOutsideCircuit.remove(player.uniqueId)
             return
         }
         if (event.action == Action.LEFT_CLICK_AIR) {
-            event.player.sendMessage(Lang.getComponent("to-click-block", player.locale()))
+            event.player.sendMessage(Component.translatable("raceassist.to-click-block"))
             return
         }
 

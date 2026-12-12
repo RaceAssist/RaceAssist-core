@@ -42,6 +42,12 @@ dependencies {
     implementation(libs.kotlin.result)
 
     implementation(libs.koin.core)
+
+    // compileOnly is not on the test class path; the translation test needs Adventure from paper-api
+    testImplementation(libs.paper.api)
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 val pluginGroup = "dev.nikomaru.raceassist"
