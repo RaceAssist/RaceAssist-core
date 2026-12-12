@@ -20,6 +20,7 @@ package dev.nikomaru.raceassist.games.bet.gui
 import com.github.stefvanschie.inventoryframework.gui.GuiItem
 import com.github.stefvanschie.inventoryframework.gui.type.ChestGui
 import com.github.stefvanschie.inventoryframework.pane.StaticPane
+import com.github.stefvanschie.inventoryframework.pane.util.Slot
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.api.VaultAPI
 import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
@@ -55,7 +56,7 @@ class BetGui : KoinComponent {
 
     suspend fun openGui(player: Player, raceId: IdentifiableRaceId) {
         this.gui = ChestGui(5, "Shop")
-        this.pane = StaticPane(0, 0, 9, 5)
+        this.pane = StaticPane(9, 5)
         this.player = player
         this.raceId = raceId
 
@@ -108,7 +109,7 @@ class BetGui : KoinComponent {
             pane.addItem(close(), 8, 4)
         }
 
-        gui.addPane(pane)
+        gui.addPane(Slot.fromXY(0, 0), pane)
 
         gui.show(player)
     }
