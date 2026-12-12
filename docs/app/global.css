@@ -5,7 +5,7 @@
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
 
-@import "./mori.css";
+@import "./blue.css";
 @import "./fumadocs-theme.css";
 
 /* Font settings */
@@ -20,16 +20,16 @@ h1, h2, h3, h4, h5, h6 {
     font-weight: 700;
 }
 
-/* Text selection color matching theme green */
+/* Text selection color matching the blue theme */
 @layer base {
     ::selection {
-        background-color: var(--mpc-colors-mori-5);
-        color: var(--mpc-colors-mori-12);
+        background-color: var(--mpc-colors-color-palette-5);
+        color: var(--mpc-colors-color-palette-12);
     }
 
     .dark ::selection,
     [data-theme='dark'] ::selection {
-        background-color: var(--mpc-colors-mori-dark-4);
-        color: var(--mpc-colors-mori-dark-12);
+        background-color: var(--mpc-colors-blue-dark-4);
+        color: var(--mpc-colors-blue-dark-12);
     }
 }
