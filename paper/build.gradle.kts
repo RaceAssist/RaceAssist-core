@@ -120,7 +120,7 @@ sourceSets.main {
         paperPluginYaml {
             name = rootProject.name
             version = project.version.toString()
-            website = "https://github.com/RaceAssist/RaceAssist-core"
+            website = "https://github.com/morinoparty/RaceAssist-core"
             main = "$group.RaceAssist"
             loader = "$group.RaceAssistLoader"
             apiVersion = "26.2"
