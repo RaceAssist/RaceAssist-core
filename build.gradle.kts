@@ -90,7 +90,9 @@ tasks {
         options.encoding = "UTF-8"
     }
     shadowJar {
-        relocate("org.incendo.cloud", "$pluginGroup.shaded.cloud")
+        // cloud is bundled but not relocated, like PluginTemplateKt and MineAuth: kotlin-reflect reads
+        // class names from Kotlin metadata, which shadow does not rewrite, so a relocated cloud breaks
+        // installCoroutineSupport (ClassNotFoundException: org.incendo.cloud.context.CommandContext).
         relocate("io.leangen.geantyref", "$pluginGroup.shaded.typetoken")
         relocate("com.github.stefvanschie.inventoryframework", "$pluginGroup.inventoryframework")
     }
