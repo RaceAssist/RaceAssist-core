@@ -1,0 +1,312 @@
+---
+title: HTTP API
+description: MineAuth 経由で公開する、レース・競技場・賭け・馬のエンドポイント
+---
+
+[MineAuth](https://github.com/morinoparty/MineAuth) を導入したサーバーでは、RaceAssist は MineAuth の Web サーバーに HTTP API を登録します。
+MineAuth がない場合、HTTP API は無効になり、それ以外の機能はそのまま動きます。
+
+## ベース URL
+
+すべてのエンドポイントは次のパスの下にあります。
+
+```text
+https://<MineAuth のホスト>/api/v1/plugins/raceassist
+```
+
+起動時のログに、登録したパスとエンドポイントの一覧を出力します。
+
+```text
+HTTP API mounted at /api/v1/plugins/raceassist
+  GET /api/v1/plugins/raceassist/places
+  ...
+```
+
+## 認証
+
+公開エンドポイントはトークンなしで呼び出せます。
+認証が必要なエンドポイントには、MineAuth が OAuth2 で発行したプレイヤーのアクセストークン (ユーザートークン) を付けます。
+
+```http
+Authorization: Bearer <アクセストークン>
+```
+
+- トークンには `plugin` スコープが必要です。
+- サービスアカウントのトークンは使えません。賭けは常に、ログインしたプレイヤー本人が行い、本人が支払います。
+- 権限ノードの確認は、プレイヤーがオフラインでも MineAuth が行います。
+
+トークンの取得方法は MineAuth のドキュメントを参照してください。
+
+## エンドポイント一覧
+
+| メソッド | パス | 認証 | 権限ノード | 内容 |
+|----------|------|------|------------|------|
+| `GET` | `/places` | 不要 | - | 競技場の一覧 |
+| `GET` | `/places/{placeId}` | 不要 | - | 競技場の詳細 |
+| `GET` | `/races` | 不要 | - | レースの一覧 |
+| `GET` | `/races/{raceId}` | 不要 | - | レースの詳細 |
+| `GET` | `/races/{raceId}/odds` | 不要 | - | 現在のオッズ |
+| `GET` | `/races/{raceId}/result` | 不要 | - | 最後に行ったレースの結果 |
+| `GET` | `/races/{raceId}/bets` | 必要 | `raceassist.commands.bet.list` | レースのすべての賭け (オーナーとスタッフのみ) |
+| `POST` | `/races/{raceId}/bets` | 必要 | `raceassist.commands.bet.open` | ログインしたプレイヤーとして賭ける |
+| `GET` | `/me/bets` | 必要 | - | ログインしたプレイヤーの賭け |
+| `GET` | `/horses/{horseId}` | 不要 | - | 記録した馬のデータ |
+
+競技場とレースの作成や編集は、コースの登録などゲーム内の操作が必要なため、HTTP API では提供していません。
+
+## データの形式
+
+- ID・UUID・日時はすべて文字列です。日時は ISO 8601 (オフセット付き) です。
+- 金額は整数です。
+- プレイヤーは次の形式で表します。`name` はサーバーがそのプレイヤーを知らない場合 `null` になります。
+
+```json
+{ "uuid": "069a79f4-44e9-4726-a5be-fca90e38aaf5", "name": "Alice" }
+```
+
+## 競技場
+
+### GET /places
+
+```json
+{
+    "places": [
+        { "id": "tokyo-1", "type": "PLAIN", "name": "tokyo-1" }
+    ]
+}
+```
+
+`type` は判定方式 (`PLAIN` または `PLANE_VECTOR`)、`name` は表示名です。
+
+### GET /places/\{placeId\}
+
+```json
+{
+    "id": "tokyo-1",
+    "type": "PLAIN",
+    "name": "tokyo-1",
+    "imageUrl": null,
+    "owner": { "uuid": "069a79f4-44e9-4726-a5be-fca90e38aaf5", "name": "Alice" },
+    "staff": [
+        { "uuid": "069a79f4-44e9-4726-a5be-fca90e38aaf5", "name": "Alice" }
+    ]
+}
+```
+
+コースの形状は返しません。
+
+## レース
+
+### GET /races
+
+```json
+{
+    "races": [
+        {
+            "id": "derby-1",
+            "name": "derby-1",
+            "placeId": "tokyo-1",
+            "betting": { "open": true, "unit": 100, "returnPercent": 75 }
+        }
+    ]
+}
+```
+
+`betting.open` は賭けを受け付けているか、`unit` は 1 単位の金額、`returnPercent` は払い戻し率 (%) です。
+
+### GET /races/\{raceId\}
+
+```json
+{
+    "id": "derby-1",
+    "name": "derby-1",
+    "imageUrl": null,
+    "placeId": "tokyo-1",
+    "owner": { "uuid": "069a79f4-44e9-4726-a5be-fca90e38aaf5", "name": "Alice" },
+    "staff": [
+        { "uuid": "069a79f4-44e9-4726-a5be-fca90e38aaf5", "name": "Alice" }
+    ],
+    "lap": 2,
+    "jockeys": [
+        {
+            "player": { "uuid": "61699b2e-d327-4a01-9f1e-0ea8c3f06bc6", "name": "Bob" },
+            "displayName": "Thunder",
+            "horse": "8667ba71-b85a-4004-af54-457a9734eed7"
+        }
+    ],
+    "betting": { "open": true, "unit": 100, "returnPercent": 75 }
+}
+```
+
+`displayName` は表示名の置き換えがあればその名前、なければプレイヤー名です。`horse` は登録した馬の UUID です (未登録なら `null`)。
+
+### GET /races/\{raceId\}/odds
+
+賭けの GUI に表示するものと同じオッズを返します。
+
+```json
+{
+    "raceId": "derby-1",
+    "betting": { "open": true, "unit": 100, "returnPercent": 75 },
+    "pool": 3000,
+    "entries": [
+        {
+            "jockey": { "uuid": "61699b2e-d327-4a01-9f1e-0ea8c3f06bc6", "name": "Bob" },
+            "pool": 1000,
+            "odds": 2.25
+        }
+    ]
+}
+```
+
+`pool` はレース全体 (または騎手ごと) に賭けられた総額です。`odds` は、その騎手が 1 着になった場合に賭け金 1 あたりに払い戻す額です。
+
+### GET /races/\{raceId\}/result
+
+```json
+{
+    "raceId": "derby-1",
+    "startedAt": "2026-12-13T20:00:00+09:00",
+    "finishedAt": "2026-12-13T20:03:12+09:00",
+    "suspended": false,
+    "lap": 2,
+    "distance": 640,
+    "ranking": [
+        {
+            "rank": 1,
+            "jockey": { "uuid": "61699b2e-d327-4a01-9f1e-0ea8c3f06bc6", "name": "Bob" },
+            "displayName": "Thunder",
+            "horse": "8667ba71-b85a-4004-af54-457a9734eed7"
+        }
+    ]
+}
+```
+
+`suspended` はレースが中断されたかどうか、`distance` はレースの距離 (ブロック) です。
+
+## 賭け
+
+### GET /races/\{raceId\}/bets
+
+レースのまだ払い戻していない賭けをすべて返します。呼び出したプレイヤーがレースのオーナーかスタッフでない場合は `403` (`not_race_staff`) を返します。
+
+```json
+{
+    "bets": [
+        {
+            "id": "5f0c1a4e-7d3b-4a39-9a6e-2f1b6c0d9e11",
+            "raceId": "derby-1",
+            "player": { "uuid": "0c8f2a52-3d6e-4f8b-9a1c-5b7d2e4f6a80", "name": "Carol" },
+            "jockey": { "uuid": "61699b2e-d327-4a01-9f1e-0ea8c3f06bc6", "name": "Bob" },
+            "amount": 500,
+            "placedAt": "2026-12-13T19:55:41+09:00"
+        }
+    ]
+}
+```
+
+`id` は `/ra bet revert row` で使う賭け ID です。
+
+### POST /races/\{raceId\}/bets
+
+ログインしたプレイヤーとして賭けます。賭け金はそのプレイヤーの所持金から支払います。
+`units` は単位数で、支払う金額は `units × レースの 1 単位の金額` です。1 人の騎手につき 1 件まで指定できます。
+
+```json title="リクエスト"
+{
+    "bets": [
+        { "jockey": "61699b2e-d327-4a01-9f1e-0ea8c3f06bc6", "units": 5 },
+        { "jockey": "a3b1c2d4-e5f6-4789-8abc-def012345678", "units": 2 }
+    ]
+}
+```
+
+ゲーム内の GUI と同じ条件で確認し、すべての賭けをまとめて受け付けるか、1 件も受け付けないかのどちらかです。
+成功すると `201 Created` を返します。
+
+```json title="レスポンス"
+{
+    "raceId": "derby-1",
+    "bets": [
+        {
+            "id": "5f0c1a4e-7d3b-4a39-9a6e-2f1b6c0d9e11",
+            "jockey": { "uuid": "61699b2e-d327-4a01-9f1e-0ea8c3f06bc6", "name": "Bob" },
+            "amount": 500
+        },
+        {
+            "id": "9b2d7e1f-3c4a-4b5d-8e6f-7a8b9c0d1e2f",
+            "jockey": { "uuid": "a3b1c2d4-e5f6-4789-8abc-def012345678", "name": "Dave" },
+            "amount": 200
+        }
+    ],
+    "total": 700
+}
+```
+
+`units` が 0 の騎手は賭けに含めません。
+
+### GET /me/bets
+
+ログインしたプレイヤーの、まだ払い戻していない賭けをすべてのレースについて返します。形式は `GET /races/{raceId}/bets` と同じです。
+
+## 馬
+
+### GET /horses/\{horseId\}
+
+RaceAssist が記録した馬のデータを返します。`horseId` は馬の UUID です。チャンクが読み込まれていない馬も取得できます。
+
+```json
+{
+    "uuid": "8667ba71-b85a-4004-af54-457a9734eed7",
+    "name": "Thunder",
+    "owner": { "uuid": "61699b2e-d327-4a01-9f1e-0ea8c3f06bc6", "name": "Bob" },
+    "breeder": null,
+    "mother": null,
+    "father": null,
+    "color": "CHESTNUT",
+    "style": "WHITE",
+    "speed": 14.2,
+    "jump": 4.1,
+    "health": 28.0,
+    "birthDate": null,
+    "deathDate": null,
+    "recordedAt": "2026-12-13T19:30:00+09:00",
+    "history": []
+}
+```
+
+`speed` は速さ (ブロック/秒)、`jump` はジャンプの高さ (ブロック)、`health` は最大体力です。
+`breeder`・`mother`・`father`・`birthDate` は繁殖で生まれた馬のみ記録します。
+`history` (出場したレース) は現在のバージョンでは記録していないため、常に空の配列です。
+
+## エラー
+
+エラーは MineAuth のエラー形式で返します。`error` は説明文、`code` は原因を判別するための文字列です。
+
+```json
+{
+    "error": "Betting on race derby-1 is closed",
+    "code": "betting_closed"
+}
+```
+
+RaceAssist が返すエラーは次のとおりです。
+
+| ステータス | `code` | 原因 |
+|------------|--------|------|
+| 404 | `race_not_found` | レースが存在しない |
+| 404 | `place_not_found` | 競技場が存在しない |
+| 404 | `result_not_found` | レースの結果がまだない |
+| 404 | `horse_not_found` | 馬が記録されていない |
+| 403 | `not_race_staff` | レースのオーナーまたはスタッフではない (`GET /races/{raceId}/bets`) |
+| 409 | `betting_closed` | 賭けを受け付けていない |
+| 422 | `no_bets` | 1 単位以上の賭けが 1 件もない |
+| 422 | `invalid_units` | 単位数が負、または合計金額が 32 ビット整数の範囲を超える |
+| 422 | `invalid_jockey` | `jockey` が UUID ではない |
+| 422 | `duplicate_jockey` | 同じ騎手が 2 回以上指定されている |
+| 422 | `unknown_jockey` | そのレースの騎手ではない |
+| 422 | `insufficient_funds` | 所持金が足りない |
+| 503 | `economy_unavailable` | 経済プラグインがない |
+
+認証の失敗 (`401`)、権限ノードやスコープの不足 (`403`) などは MineAuth が返します。
+コードの一覧は MineAuth のドキュメントを参照してください。

@@ -4,6 +4,8 @@
         "index",
         "...introduction",
         "---[Settings]管理者向け---",
-        "...administrator"
+        "...administrator",
+        "---[Code]開発者向け---",
+        "...developer"
     ]
 }

@@ -1,0 +1,134 @@
+---
+title: プラグイン API
+description: ほかの Paper プラグインから RaceAssist のレース・競技場・賭けを操作する方法
+---
+
+RaceAssist は、ほかのプラグインからレースや賭けを読み書きするための API を公開しています。
+各クラスとメソッドの詳細は [API リファレンス (Dokka)](/dokka/index.html) を参照してください。
+
+## モジュール
+
+| モジュール | パッケージの例 | 内容 |
+|------------|----------------|------|
+| `api` | `dev.nikomaru.raceassist.data.*`、`dev.nikomaru.raceassist.event.*` | ID・設定・馬のデータの型、イベント |
+| `common` | `dev.nikomaru.raceassist.data.database` | 賭けのテーブル定義など、Bukkit に依存しないコード |
+| `paper` | `dev.nikomaru.raceassist.api.core` | `RaceAssistAPI` と各マネージャー、プラグイン本体 |
+
+`RaceAssistAPI` とマネージャーは `paper` モジュールにあるため、API を使うには `paper` モジュールの jar が必要です。
+
+## 依存関係の追加
+
+現在、RaceAssist は Maven リポジトリに成果物を公開していません。
+[ソースからビルド](/docs/developer/building) した jar を `compileOnly` で参照してください。
+
+```kotlin title="build.gradle.kts"
+dependencies {
+    compileOnly(files("libs/RaceAssist.jar"))
+}
+```
+
+`paper-plugin.yml` では、RaceAssist を先に読み込み、クラスパスを共有するように指定します。
+
+```yaml title="paper-plugin.yml"
+dependencies:
+  server:
+    RaceAssist:
+      load: BEFORE
+      required: true
+      join-classpath: true
+```
+
+## API の取得
+
+`RaceAssistAPI` は `RaceAssist` クラスのコンパニオンオブジェクトから取得します。RaceAssist が有効になったあとに呼び出してください。
+
+```kotlin
+import dev.nikomaru.raceassist.RaceAssist
+import dev.nikomaru.raceassist.data.value.RaceId
+
+val api = RaceAssist.api
+val raceId = RaceId("derby-1")
+
+// レースが存在しなければ null
+val race = api.getRaceManager(raceId) ?: return
+val jockeyNames = race.getJockeys().map { it.name }
+val lap = race.getLap()
+
+val bet = api.getBetManager(raceId) ?: return
+val open = bet.getAvailable()
+val unit = bet.getBetUnit()
+```
+
+Java からは `RaceAssist.Companion.getApi()` で取得します。
+
+```java
+RaceAssistAPI api = RaceAssist.Companion.getApi();
+RaceManager race = api.getRaceManager(new RaceId("derby-1"));
+```
+
+## RaceAssistAPI
+
+| メソッド | 戻り値 | 内容 |
+|----------|--------|------|
+| `getRaceManager(raceId)` | `RaceManager?` | レースの設定 (騎手、スタッフ、周回数、置き換え、馬) を読み書きします |
+| `getBetManager(raceId)` | `BetManager?` | 賭けの設定とプールの残高を読み書きし、賭けを受け付けます |
+| `getPlaceManager(placeId)` | `PlaceManager?` | 競技場の設定を読み書きします。`PlaceManager.PlainPlaceManager` または `PlaceManager.PlaneVectorPlaceManager` です |
+| `getDataManager()` | `DataManager` | 競技場とレースを作成・削除します |
+| `getHorseManager()` | `HorseManager` | 記録した馬のデータを読みます |
+| `getPlaceType(placeId)` | `PlaceType?` | 競技場の判定方式を返します |
+
+レースや競技場が存在しない場合、各マネージャーの取得メソッドは `null` を返します。
+
+### ID
+
+ID は `dev.nikomaru.raceassist.data.value` パッケージの型で渡します。
+
+| 型 | 用途 |
+|----|------|
+| `RaceId(raceId: String)` | レース ID |
+| `PlaceId(placeId: String)` | 競技場 ID |
+
+どちらも `IdentifiableRaceId` / `IdentifiablePlaceId` を実装しています。
+`OperateRaceId` / `OperatePlaceId` はコマンドの引数で使う型で、API からは `RaceId` / `PlaceId` を使えば十分です。
+
+### 例: レースを作成する
+
+`DataManager` の作成メソッドは suspend 関数です。
+
+```kotlin
+val created: Boolean = RaceAssist.api.getDataManager()
+    .createRace(RaceId("derby-2"), PlaceId("tokyo-1"), owner)
+// すでに同じ ID のレースがあれば false
+```
+
+### 例: 賭けを受け付ける
+
+`BetManager.placeBets` は、ゲーム内の GUI や HTTP API と同じ条件 (受付中か、単位数が正しいか、騎手か、所持金が足りるか) を確認してから、賭けをまとめて受け付けます。
+所持金の確認と引き落としが混ざらないよう、サーバースレッドから呼び出してください。
+
+```kotlin
+val result = RaceAssist.api.getBetManager(RaceId("derby-1"))
+    ?.placeBets(player, mapOf(jockeyUuid to 3))
+
+when (result) {
+    is PlaceBetsResult.Placed -> player.sendMessage("${result.total} 支払いました")
+    PlaceBetsResult.Closed -> player.sendMessage("受付は終了しています")
+    PlaceBetsResult.NoMoney -> player.sendMessage("所持金が足りません")
+    else -> player.sendMessage("賭けられませんでした: $result")
+}
+```
+
+## イベント
+
+`dev.nikomaru.raceassist.event.bet.BetEvent` は、賭けを 1 件受け付けるたびに非同期で発行されます。
+レース ID、賭けたプレイヤー (`executor`)、騎手 (`jockey`)、金額 (`betAmount`) を持ちます。
+
+:::warning
+現在のバージョンの `BetEvent` には static な `getHandlerList()` がないため、Bukkit のリスナーとして登録できません。
+:::
+
+## 注意点
+
+- マネージャーを取得するたびに、レースや競技場の設定ファイルを読み込みます。設定の変更は非同期でファイルに保存します。
+- RaceAssist は Kotlin 標準ライブラリなどを Paper のライブラリローダーで読み込みます。Kotlin で書いたプラグインから呼び出す場合、双方が別々の Kotlin ランタイムを読み込むため、Kotlin 固有の型やデフォルト引数を持つ関数をプラグインの境界越しに使うと `LinkageError` になることがあります。
+- RaceAssist は Koin と InventoryFramework を jar 内で別パッケージに移しています (relocate)。これらのクラスは API として使わないでください。
