@@ -17,9 +17,9 @@
 
 package dev.nikomaru.raceassist.commands.setting
 
-import cloud.commandframework.annotations.Argument
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
+import org.incendo.cloud.annotations.Argument
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
@@ -28,11 +28,11 @@ import dev.nikomaru.raceassist.utils.Utils.locale
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 
-@CommandMethod("ra|RaceAssist setting")
-@CommandPermission("raceassist.commands.setting.replacement")
+@Command("ra|RaceAssist setting")
+@Permission("raceassist.commands.setting.replacement")
 class SettingReplacemcntCommand {
 
-    @CommandMethod("replacement set <operateRaceId> <playerName> <replacement>")
+    @Command("replacement set <operateRaceId> <playerName> <replacement>")
     suspend fun add(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId,
@@ -57,7 +57,7 @@ class SettingReplacemcntCommand {
 
     }
 
-    @CommandMethod("replacement remove <operateRaceId> <playerName>")
+    @Command("replacement remove <operateRaceId> <playerName>")
     suspend fun remove(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId,
@@ -73,7 +73,7 @@ class SettingReplacemcntCommand {
         sender.sendMessage(Lang.getComponent("command-result-replacement-remove-success", locale))
     }
 
-    @CommandMethod("replacement delete <operateRaceId>")
+    @Command("replacement delete <operateRaceId>")
     suspend fun delete(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId
@@ -87,7 +87,7 @@ class SettingReplacemcntCommand {
 
     }
 
-    @CommandMethod("replacement list <operateRaceId>")
+    @Command("replacement list <operateRaceId>")
     suspend fun list(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId

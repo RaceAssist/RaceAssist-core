@@ -17,7 +17,7 @@
 
 package dev.nikomaru.raceassist.games.bet.commands
 
-import cloud.commandframework.annotations.*
+import org.incendo.cloud.annotations.*
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.games.bet.BetUtils
 import dev.nikomaru.raceassist.utils.lang.Lang
@@ -27,11 +27,11 @@ import dev.nikomaru.raceassist.utils.Utils.locale
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 
-@CommandMethod("ra|RaceAssist bet")
+@Command("ra|RaceAssist bet")
 class BetPayCommand {
 
-    @CommandPermission("raceassist.commands.bet.return.jockey")
-    @CommandMethod("pay <operateRaceId> <playerName>")
+    @Permission("raceassist.commands.bet.return.jockey")
+    @Command("pay <operateRaceId> <playerName>")
     @CommandDescription("払い戻し用のコマンド")
     suspend fun returnJockey(
         sender: CommandSender,

@@ -16,12 +16,6 @@
  */
 package dev.nikomaru.raceassist
 
-import cloud.commandframework.annotations.AnnotationParser
-import cloud.commandframework.bukkit.CloudBukkitCapabilities
-import cloud.commandframework.execution.AsynchronousCommandExecutionCoordinator
-import cloud.commandframework.kotlin.coroutines.annotations.installCoroutineSupport
-import cloud.commandframework.meta.SimpleCommandMeta
-import cloud.commandframework.paper.PaperCommandManager
 import com.github.shynixn.mccoroutine.bukkit.SuspendingJavaPlugin
 import com.github.shynixn.mccoroutine.bukkit.registerSuspendingEvents
 import dev.nikomaru.raceassist.api.VaultAPI
@@ -74,6 +68,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.bukkit.Server
 import org.bukkit.command.CommandSender
+import org.incendo.cloud.annotations.AnnotationParser
+import org.incendo.cloud.bukkit.CloudBukkitCapabilities
+import org.incendo.cloud.execution.ExecutionCoordinator
+import org.incendo.cloud.kotlin.coroutines.annotations.installCoroutineSupport
+import org.incendo.cloud.paper.LegacyPaperCommandManager
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SchemaUtils
 import org.jetbrains.exposed.sql.transactions.transaction
@@ -161,11 +160,9 @@ open class RaceAssist : SuspendingJavaPlugin(), RaceAssistAPI, KoinComponent {
 
     private fun setCommand() {
 
-        val commandManager: PaperCommandManager<CommandSender> = PaperCommandManager(
+        val commandManager: LegacyPaperCommandManager<CommandSender> = LegacyPaperCommandManager.createNative(
             this,
-            AsynchronousCommandExecutionCoordinator.builder<CommandSender>().build(),
-            java.util.function.Function.identity(),
-            java.util.function.Function.identity()
+            ExecutionCoordinator.asyncCoordinator()
         )
 
 
@@ -173,9 +170,7 @@ open class RaceAssist : SuspendingJavaPlugin(), RaceAssistAPI, KoinComponent {
             commandManager.registerAsynchronousCompletions()
         }
 
-        val annotationParser = AnnotationParser(commandManager, CommandSender::class.java) {
-            SimpleCommandMeta.empty()
-        }.installCoroutineSupport()
+        val annotationParser = AnnotationParser(commandManager, CommandSender::class.java).installCoroutineSupport()
 
         with(annotationParser) {
 
@@ -230,7 +225,7 @@ open class RaceAssist : SuspendingJavaPlugin(), RaceAssistAPI, KoinComponent {
         }
 
         val helpCommand = HelpCommand()
-        helpCommand.registerFeature(plugin, annotationParser)
+        helpCommand.registerFeature(annotationParser)
         logger.info("command is registered")
 
     }

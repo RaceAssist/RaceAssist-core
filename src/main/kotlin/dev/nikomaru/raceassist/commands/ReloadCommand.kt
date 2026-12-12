@@ -17,17 +17,17 @@
 
 package dev.nikomaru.raceassist.commands
 
-import cloud.commandframework.annotations.CommandDescription
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
+import org.incendo.cloud.annotations.CommandDescription
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.utils.files.Config
 import org.bukkit.command.CommandSender
 
-@CommandMethod("ra|raceassist")
+@Command("ra|raceassist")
 class ReloadCommand {
 
-    @CommandMethod("reload")
-    @CommandPermission("raceassist.commands.reload")
+    @Command("reload")
+    @Permission("raceassist.commands.reload")
     @CommandDescription("help command")
     fun reload(sender: CommandSender) {
         Config.reload()

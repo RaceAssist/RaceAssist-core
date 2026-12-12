@@ -17,10 +17,10 @@
 
 package dev.nikomaru.raceassist.commands.place
 
-import cloud.commandframework.annotations.Argument
-import cloud.commandframework.annotations.CommandDescription
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
+import org.incendo.cloud.annotations.Argument
+import org.incendo.cloud.annotations.CommandDescription
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.api.core.manager.PlaceManager
 import dev.nikomaru.raceassist.utils.lang.Lang
@@ -31,10 +31,10 @@ import dev.nikomaru.raceassist.utils.Utils.centralPlaceId
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-@CommandMethod("ra|RaceAssist place")
+@Command("ra|RaceAssist place")
 class PlaceCentralCommand {
-    @CommandPermission("raceassist.commands.place.central")
-    @CommandMethod("central <operatePlaceId>")
+    @Permission("raceassist.commands.place.central")
+    @Command("central <operatePlaceId>")
     @CommandDescription("そのコースの中心点を設定します")
     suspend fun central(
         sender: CommandSender,

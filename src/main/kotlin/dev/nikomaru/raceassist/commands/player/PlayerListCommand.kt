@@ -17,19 +17,19 @@
 
 package dev.nikomaru.raceassist.commands.player
 
-import cloud.commandframework.annotations.Argument
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
+import org.incendo.cloud.annotations.Argument
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import org.bukkit.command.CommandSender
 
-@CommandMethod("ra|RaceAssist player")
+@Command("ra|RaceAssist player")
 class PlayerListCommand {
 
-    @CommandPermission("raceassist.commands.player.list")
-    @CommandMethod("list <operateRaceId>")
+    @Permission("raceassist.commands.player.list")
+    @Command("list <operateRaceId>")
     suspend fun displayPlayerList(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId

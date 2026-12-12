@@ -17,9 +17,9 @@
 
 package dev.nikomaru.raceassist.commands.place
 
-import cloud.commandframework.annotations.Argument
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
+import org.incendo.cloud.annotations.Argument
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.api.core.manager.PlaceManager
 import dev.nikomaru.raceassist.utils.lang.Lang
@@ -31,10 +31,10 @@ import dev.nikomaru.raceassist.utils.Utils.circuitPlaceId
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-@CommandMethod("ra|RaceAssist place")
+@Command("ra|RaceAssist place")
 class PlaceSetCommand {
-    @CommandPermission("raceassist.commands.place.set")
-    @CommandMethod("set <operatePlaceId> <type>")
+    @Permission("raceassist.commands.place.set")
+    @Command("set <operatePlaceId> <type>")
     fun set(
         sender: CommandSender,
         @Argument(value = "operatePlaceId", suggestions = SuggestionId.OPERATE_PLACE_ID) placeId: IdentifiablePlaceId,

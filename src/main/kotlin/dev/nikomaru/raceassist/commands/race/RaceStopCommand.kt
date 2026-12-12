@@ -17,9 +17,9 @@
 
 package dev.nikomaru.raceassist.commands.race
 
-import cloud.commandframework.annotations.Argument
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
+import org.incendo.cloud.annotations.Argument
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
@@ -27,10 +27,10 @@ import dev.nikomaru.raceassist.utils.Utils.stop
 import kotlinx.coroutines.delay
 import org.bukkit.command.CommandSender
 
-@CommandMethod("ra|RaceAssist race")
+@Command("ra|RaceAssist race")
 class RaceStopCommand {
-    @CommandPermission("raceassist.commands.race.stop")
-    @CommandMethod("stop <operateRaceId>")
+    @Permission("raceassist.commands.race.stop")
+    @Command("stop <operateRaceId>")
     suspend fun stop(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId

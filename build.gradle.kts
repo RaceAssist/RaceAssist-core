@@ -90,7 +90,7 @@ tasks {
         options.encoding = "UTF-8"
     }
     shadowJar {
-        relocate("cloud.commandframework", "$pluginGroup.shaded.cloud")
+        relocate("org.incendo.cloud", "$pluginGroup.shaded.cloud")
         relocate("io.leangen.geantyref", "$pluginGroup.shaded.typetoken")
         relocate("com.github.stefvanschie.inventoryframework", "$pluginGroup.inventoryframework")
     }

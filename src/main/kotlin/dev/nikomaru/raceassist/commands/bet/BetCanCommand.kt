@@ -17,10 +17,10 @@
 
 package dev.nikomaru.raceassist.games.bet.commands
 
-import cloud.commandframework.annotations.Argument
-import cloud.commandframework.annotations.CommandDescription
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
+import org.incendo.cloud.annotations.Argument
+import org.incendo.cloud.annotations.CommandDescription
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
@@ -29,10 +29,10 @@ import dev.nikomaru.raceassist.data.value.OperateRaceId
 import dev.nikomaru.raceassist.utils.Utils.locale
 import org.bukkit.command.CommandSender
 
-@CommandMethod("ra|RaceAssist bet")
+@Command("ra|RaceAssist bet")
 class BetCanCommand {
-    @CommandPermission("raceassist.commands.bet.can")
-    @CommandMethod("can <operateRaceId> <type>")
+    @Permission("raceassist.commands.bet.can")
+    @Command("can <operateRaceId> <type>")
     @CommandDescription("そのレースに対しての賭けることが可能か設定します")
     fun changeBetAvailable(
         sender: CommandSender,

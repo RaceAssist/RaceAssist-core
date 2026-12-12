@@ -17,10 +17,10 @@
 
 package dev.nikomaru.raceassist.games.bet.commands
 
-import cloud.commandframework.annotations.Argument
-import cloud.commandframework.annotations.CommandDescription
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
+import org.incendo.cloud.annotations.Argument
+import org.incendo.cloud.annotations.CommandDescription
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.games.bet.BetUtils
 import dev.nikomaru.raceassist.utils.lang.Lang
@@ -30,10 +30,10 @@ import dev.nikomaru.raceassist.utils.Utils.locale
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 
-@CommandMethod("ra|RaceAssist bet")
+@Command("ra|RaceAssist bet")
 class BetListCommand {
-    @CommandPermission("raceassist.commands.bet.list")
-    @CommandMethod("list <operateRaceId>")
+    @Permission("raceassist.commands.bet.list")
+    @Command("list <operateRaceId>")
     @CommandDescription("現在賭けられている一覧を表示します")
     suspend fun list(
         sender: CommandSender,

@@ -17,11 +17,11 @@
 
 package dev.nikomaru.raceassist.games.bet.commands
 
-import cloud.commandframework.annotations.Argument
-import cloud.commandframework.annotations.CommandDescription
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
-import cloud.commandframework.annotations.specifier.Range
+import org.incendo.cloud.annotations.Argument
+import org.incendo.cloud.annotations.CommandDescription
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
+import org.incendo.cloud.annotation.specifier.Range
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
@@ -29,11 +29,11 @@ import dev.nikomaru.raceassist.data.value.OperateRaceId
 import dev.nikomaru.raceassist.utils.Utils.locale
 import org.bukkit.command.CommandSender
 
-@CommandMethod("ra|RaceAssist bet")
+@Command("ra|RaceAssist bet")
 class BetUnitCommand {
 
-    @CommandPermission("raceassist.commands.bet.unit")
-    @CommandMethod("unit <operateRaceId> <unit>")
+    @Permission("raceassist.commands.bet.unit")
+    @Command("unit <operateRaceId> <unit>")
     @CommandDescription("最小の賭け単位を設定します")
     fun setUnit(
         sender: CommandSender,

@@ -17,19 +17,19 @@
 
 package dev.nikomaru.raceassist.commands.setting
 
-import cloud.commandframework.annotations.Argument
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
+import org.incendo.cloud.annotations.Argument
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-@CommandMethod("ra|RaceAssist setting")
+@Command("ra|RaceAssist setting")
 class SettingDeleteCommand {
-    @CommandPermission("raceassist.commands.setting.delete")
-    @CommandMethod("delete <operateRaceId>")
+    @Permission("raceassist.commands.setting.delete")
+    @Command("delete <operateRaceId>")
     suspend fun delete(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId

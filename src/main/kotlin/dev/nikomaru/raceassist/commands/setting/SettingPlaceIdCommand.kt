@@ -17,20 +17,20 @@
 
 package dev.nikomaru.raceassist.commands.setting
 
-import cloud.commandframework.annotations.Argument
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
+import org.incendo.cloud.annotations.Argument
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import org.bukkit.command.CommandSender
 
-@CommandMethod("ra|RaceAssist setting")
+@Command("ra|RaceAssist setting")
 class SettingPlaceIdCommand {
 
-    @CommandPermission("raceassist.commands.setting.placeId")
-    @CommandMethod("placeId <operateRaceId> <placeId>")
+    @Permission("raceassist.commands.setting.placeId")
+    @Command("placeId <operateRaceId> <placeId>")
     suspend fun setPlaceId(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId,

@@ -17,10 +17,10 @@
 
 package dev.nikomaru.raceassist.commands.setting
 
-import cloud.commandframework.annotations.Argument
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
-import cloud.commandframework.annotations.specifier.Range
+import org.incendo.cloud.annotations.Argument
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
+import org.incendo.cloud.annotation.specifier.Range
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
@@ -28,10 +28,10 @@ import dev.nikomaru.raceassist.data.value.OperateRaceId
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-@CommandMethod("ra|RaceAssist setting")
+@Command("ra|RaceAssist setting")
 class SettingLapCommand {
-    @CommandPermission("raceassist.commands.setting.lap")
-    @CommandMethod("lap <operateRaceId> <lap>")
+    @Permission("raceassist.commands.setting.lap")
+    @Command("lap <operateRaceId> <lap>")
     suspend fun setLap(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId,

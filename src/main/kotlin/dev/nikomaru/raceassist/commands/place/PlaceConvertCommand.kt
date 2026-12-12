@@ -17,13 +17,13 @@
 
 package dev.nikomaru.raceassist.commands.place
 
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
 
-@CommandMethod("ra place")
+@Command("ra place")
 class PlaceConvertCommand {
-    @CommandPermission("raceassist.commands.place.convert")
-    @CommandMethod("convert <placeId> <afterPlaceId>")
+    @Permission("raceassist.commands.place.convert")
+    @Command("convert <placeId> <afterPlaceId>")
     fun convert() {
         TODO("aaa")
 

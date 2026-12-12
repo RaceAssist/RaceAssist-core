@@ -17,9 +17,9 @@
 
 package dev.nikomaru.raceassist.commands.audience
 
-import cloud.commandframework.annotations.Argument
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
+import org.incendo.cloud.annotations.Argument
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
@@ -28,10 +28,10 @@ import dev.nikomaru.raceassist.utils.Utils.audience
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-@CommandMethod("ra|RaceAssist audience")
+@Command("ra|RaceAssist audience")
 class AudienceLeaveCommand {
-    @CommandPermission("raceassist.commands.audience.leave")
-    @CommandMethod("leave <raceId>")
+    @Permission("raceassist.commands.audience.leave")
+    @Command("leave <raceId>")
     fun leave(sender: CommandSender, @Argument(value = "raceId") raceId: RaceId) {
         if (sender !is Player) {
             sender.sendMessage("Only the player can do this.")

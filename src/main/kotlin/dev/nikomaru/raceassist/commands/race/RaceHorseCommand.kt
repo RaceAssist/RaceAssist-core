@@ -17,7 +17,7 @@
 
 package dev.nikomaru.raceassist.commands.race
 
-import cloud.commandframework.annotations.*
+import org.incendo.cloud.annotations.*
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
@@ -30,11 +30,11 @@ import org.bukkit.command.CommandSender
 import org.bukkit.entity.Horse
 import org.bukkit.entity.Player
 
-@CommandMethod("ra|RaceAssist race horse")
-@CommandPermission("raceassist.commands.race.horse")
+@Command("ra|RaceAssist race horse")
+@Permission("raceassist.commands.race.horse")
 class RaceHorseCommand {
 
-    @CommandMethod("add <operateRaceId>")
+    @Command("add <operateRaceId>")
     suspend fun addHorse(
         sender: CommandSender,
         @Argument(value = "operateRaceId") raceId: OperateRaceId
@@ -59,7 +59,7 @@ class RaceHorseCommand {
         sender.sendRichMessage("<color:green> $raceId に ${owner.name} の馬を追加しました。")
     }
 
-    @CommandMethod("remove <operateRaceId> <playerName>")
+    @Command("remove <operateRaceId> <playerName>")
     suspend fun removeHorse(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId,
@@ -74,7 +74,7 @@ class RaceHorseCommand {
         sender.sendRichMessage("<color:green> $raceId から ${player.name} の馬を削除しました。")
     }
 
-    @CommandMethod("list <operateRaceId>")
+    @Command("list <operateRaceId>")
     suspend fun listHorse(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId
@@ -97,7 +97,7 @@ class RaceHorseCommand {
         }
     }
 
-    @CommandMethod("delete <operateRaceId>")
+    @Command("delete <operateRaceId>")
     suspend fun deleteHorse(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId

@@ -17,8 +17,8 @@
 
 package dev.nikomaru.raceassist.commands.place
 
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.games.race.utils.InsideCircuit
 import dev.nikomaru.raceassist.games.race.utils.OutsideCircuit
 import dev.nikomaru.raceassist.utils.lang.Lang
@@ -27,10 +27,10 @@ import dev.nikomaru.raceassist.utils.Utils.canSetOutsideCircuit
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-@CommandMethod("ra|RaceAssist place")
+@Command("ra|RaceAssist place")
 class PlaceFinishCommand {
-    @CommandPermission("raceassist.commands.place.finish")
-    @CommandMethod("finish")
+    @Permission("raceassist.commands.place.finish")
+    @Command("finish")
     suspend fun finish(sender: CommandSender) {
         if (sender !is Player) {
             sender.sendMessage("Only the player can do this.")

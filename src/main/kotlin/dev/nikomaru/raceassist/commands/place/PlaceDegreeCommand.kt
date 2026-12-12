@@ -17,9 +17,9 @@
 
 package dev.nikomaru.raceassist.commands.place
 
-import cloud.commandframework.annotations.Argument
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
+import org.incendo.cloud.annotations.Argument
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.api.core.manager.PlaceManager
 import dev.nikomaru.raceassist.utils.lang.Lang.sendI18nRichMessage
@@ -29,10 +29,10 @@ import dev.nikomaru.raceassist.utils.Utils.getRaceDegree
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-@CommandMethod("ra|RaceAssist place")
+@Command("ra|RaceAssist place")
 class PlaceDegreeCommand {
-    @CommandPermission("raceassist.commands.place.degree")
-    @CommandMethod("degree <operatePlaceId>")
+    @Permission("raceassist.commands.place.degree")
+    @Command("degree <operatePlaceId>")
     suspend fun degree(
         sender: CommandSender,
         @Argument(value = "operatePlaceId", suggestions = SuggestionId.OPERATE_PLAIN_PLACE_ID) placeId: IdentifiablePlaceId

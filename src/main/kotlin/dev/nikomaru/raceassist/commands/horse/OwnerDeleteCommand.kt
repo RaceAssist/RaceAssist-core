@@ -17,16 +17,16 @@
 
 package dev.nikomaru.raceassist.commands.horse
 
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Horse
 import org.bukkit.entity.Player
 
-@CommandMethod("ra horse")
+@Command("ra horse")
 class OwnerDeleteCommand {
-    @CommandMethod("ownerDelete")
-    @CommandPermission("raceassist.commands.horse.ownerdelete")
+    @Command("ownerDelete")
+    @Permission("raceassist.commands.horse.ownerdelete")
     fun removeOwner(sender: CommandSender) {
         if (sender !is Player) {
             sender.sendMessage("このコマンドはプレイヤーのみ実行できます")

@@ -17,7 +17,7 @@
 
 package dev.nikomaru.raceassist.games.bet.commands
 
-import cloud.commandframework.annotations.*
+import org.incendo.cloud.annotations.*
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.games.bet.BetUtils
 import dev.nikomaru.raceassist.utils.lang.Lang
@@ -26,10 +26,10 @@ import dev.nikomaru.raceassist.data.value.OperateRaceId
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-@CommandMethod("ra|RaceAssist bet")
+@Command("ra|RaceAssist bet")
 class BetDeleteCommand {
-    @CommandPermission("raceassist.commands.bet.delete")
-    @CommandMethod("delete <operateRaceId>")
+    @Permission("raceassist.commands.bet.delete")
+    @Command("delete <operateRaceId>")
     @CommandDescription("レースに対して賭けられているものを削除します")
     suspend fun delete(
         sender: CommandSender,

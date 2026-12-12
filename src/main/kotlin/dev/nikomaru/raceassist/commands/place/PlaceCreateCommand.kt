@@ -17,10 +17,10 @@
 
 package dev.nikomaru.raceassist.commands.place
 
-import cloud.commandframework.annotations.Argument
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
-import cloud.commandframework.annotations.Regex
+import org.incendo.cloud.annotations.Argument
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
+import org.incendo.cloud.annotations.Regex
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.data.value.CommonId
 import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
@@ -28,11 +28,11 @@ import dev.nikomaru.raceassist.utils.lang.Lang.sendI18nRichMessage
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-@CommandMethod("ra|RaceAssist place")
+@Command("ra|RaceAssist place")
 class PlaceCreateCommand {
 
-    @CommandPermission("raceassist.commands.place.reverse")
-    @CommandMethod("create <placeId>")
+    @Permission("raceassist.commands.place.reverse")
+    @Command("create <placeId>")
     suspend fun reverse(
         sender: CommandSender,
         @Argument(value = "placeId") @Regex(value = CommonId.ID_REGEX) placeId: IdentifiablePlaceId

@@ -17,7 +17,7 @@
 
 package dev.nikomaru.raceassist.commands.horse
 
-import cloud.commandframework.annotations.CommandMethod
+import org.incendo.cloud.annotations.Command
 import dev.nikomaru.raceassist.games.horse.utlis.HorseUtils.isMatchStatus
 import dev.nikomaru.raceassist.games.horse.utlis.HorseUtils.saveData
 import dev.nikomaru.raceassist.utils.coroutines.minecraft
@@ -29,9 +29,9 @@ import org.bukkit.command.CommandSender
 import org.bukkit.entity.Horse
 import org.bukkit.entity.Player
 
-@CommandMethod("ra horse")
+@Command("ra horse")
 class HorseDetectCommand {
-    @CommandMethod("detect")
+    @Command("detect")
     suspend fun detectHorses(sender: CommandSender) {
         if (sender !is Player) {
             sender.sendMessage("このコマンドはプレイヤーのみ実行できます")

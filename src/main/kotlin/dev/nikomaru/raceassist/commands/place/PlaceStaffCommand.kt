@@ -17,9 +17,9 @@
 
 package dev.nikomaru.raceassist.commands.place
 
-import cloud.commandframework.annotations.Argument
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
+import org.incendo.cloud.annotations.Argument
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
@@ -28,11 +28,11 @@ import dev.nikomaru.raceassist.utils.Utils.locale
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 
-@CommandMethod("ra|raceassist place")
-@CommandPermission("raceassist.commands.place.staff")
+@Command("ra|raceassist place")
+@Permission("raceassist.commands.place.staff")
 
 class PlaceStaffCommand {
-    @CommandMethod("staff add <operatePlaceId> <playerName>")
+    @Command("staff add <operatePlaceId> <playerName>")
     fun addStaff(
         sender: CommandSender,
         @Argument(value = "operatePlaceId", suggestions = SuggestionId.OPERATE_PLACE_ID) placeId: IdentifiablePlaceId,
@@ -53,7 +53,7 @@ class PlaceStaffCommand {
 
     }
 
-    @CommandMethod("staff remove <operatePlaceId> <playerName>")
+    @Command("staff remove <operatePlaceId> <playerName>")
     fun removeStaff(
         sender: CommandSender,
         @Argument(value = "operatePlaceId", suggestions = SuggestionId.OPERATE_PLACE_ID) placeId: IdentifiablePlaceId,
@@ -76,7 +76,7 @@ class PlaceStaffCommand {
 
     }
 
-    @CommandMethod("staff list <operatePlaceId>")
+    @Command("staff list <operatePlaceId>")
     fun listStaff(
         sender: CommandSender,
         @Argument(value = "operatePlaceId", suggestions = SuggestionId.OPERATE_PLACE_ID) placeId: IdentifiablePlaceId

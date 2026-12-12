@@ -17,33 +17,25 @@
 
 package dev.nikomaru.raceassist.commands
 
-import cloud.commandframework.CommandManager
-import cloud.commandframework.annotations.AnnotationParser
-import cloud.commandframework.annotations.Argument
-import cloud.commandframework.annotations.CommandDescription
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.specifier.Greedy
-import cloud.commandframework.annotations.suggestions.Suggestions
-import cloud.commandframework.context.CommandContext
-import cloud.commandframework.minecraft.extras.MinecraftHelp
-import dev.nikomaru.raceassist.RaceAssist
-import net.kyori.adventure.audience.Audience
-import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
+import org.incendo.cloud.CommandManager
+import org.incendo.cloud.annotation.specifier.Greedy
+import org.incendo.cloud.annotations.AnnotationParser
+import org.incendo.cloud.annotations.Argument
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
+import org.incendo.cloud.annotations.suggestion.Suggestions
+import org.incendo.cloud.context.CommandContext
+import org.incendo.cloud.minecraft.extras.MinecraftHelp
 
 
 class HelpCommand {
     private lateinit var manager: CommandManager<CommandSender>
     private lateinit var minecraftHelp: MinecraftHelp<CommandSender>
-    private lateinit var audience: Audience
 
 
-    fun registerFeature(
-        plugin: RaceAssist,
-        annotationParser: AnnotationParser<CommandSender>
-    ) {
+    fun registerFeature(annotationParser: AnnotationParser<CommandSender>) {
         this.manager = annotationParser.manager()
-        this.audience = Bukkit.getServer()
         // Set up the help instance.
         this.setupHelp()
 
@@ -56,24 +48,22 @@ class HelpCommand {
             MinecraftHelp.createNative(
                 // The help command. This gets prefixed onto all the clickable queries.
                 "/ra help",  // The command manager instance that is used to look up the commands.
-                this.manager,  // Tells the help manager how to map command senders to adventure audiences.
+                this.manager,
             )
     }
 
     @Suggestions("help_queries")
     fun suggestHelpQueries(
-        ctx: CommandContext<CommandSender?>,
+        ctx: CommandContext<CommandSender>,
         input: String
     ): List<String> {
-        return manager.createCommandHelpHandler()
-            .queryRootIndex(ctx.sender)
-            .entries
-            .stream()
-            .map { it.syntaxString }
-            .toList()
+        return manager.createHelpHandler()
+            .queryRootIndex(ctx.sender())
+            .entries()
+            .map { it.syntax() }
     }
 
-    @CommandMethod("ra help [query]")
+    @Command("ra help [query]")
     @CommandDescription("Help menu")
     fun commandHelp(
         sender: CommandSender,

@@ -17,9 +17,9 @@
 
 package dev.nikomaru.raceassist.commands.setting
 
-import cloud.commandframework.annotations.Argument
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
+import org.incendo.cloud.annotations.Argument
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
@@ -28,11 +28,11 @@ import dev.nikomaru.raceassist.utils.Utils.locale
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 
-@CommandMethod("ra|raceassist setting")
-@CommandPermission("raceassist.commands.setting.staff")
+@Command("ra|raceassist setting")
+@Permission("raceassist.commands.setting.staff")
 class SettingStaffCommand {
 
-    @CommandMethod("staff add <operateRaceId> <playerName>")
+    @Command("staff add <operateRaceId> <playerName>")
     suspend fun addStaff(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId,
@@ -54,7 +54,7 @@ class SettingStaffCommand {
 
     }
 
-    @CommandMethod("staff remove <operateRaceId> <playerName>")
+    @Command("staff remove <operateRaceId> <playerName>")
     suspend fun removeStaff(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId,
@@ -78,7 +78,7 @@ class SettingStaffCommand {
 
     }
 
-    @CommandMethod("staff list <operateRaceId>")
+    @Command("staff list <operateRaceId>")
     suspend fun listStaff(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId

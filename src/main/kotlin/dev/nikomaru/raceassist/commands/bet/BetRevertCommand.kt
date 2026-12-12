@@ -17,7 +17,7 @@
 
 package dev.nikomaru.raceassist.games.bet.commands
 
-import cloud.commandframework.annotations.*
+import org.incendo.cloud.annotations.*
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.games.bet.BetUtils
 import dev.nikomaru.raceassist.data.database.BetList
@@ -41,11 +41,11 @@ import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransaction
 import java.util.*
 
-@CommandMethod("ra|RaceAssist bet revert")
+@Command("ra|RaceAssist bet revert")
 class BetRevertCommand {
 
-    @CommandPermission("raceassist.commands.bet.revert.row")
-    @CommandMethod("row <operateRaceId> <uuid>")
+    @Permission("raceassist.commands.bet.revert.row")
+    @Command("row <operateRaceId> <uuid>")
     @CommandDescription("そのレースの指定した番号の行のベットを返金します")
     suspend fun returnRow(
         sender: CommandSender,
@@ -59,8 +59,8 @@ class BetRevertCommand {
         sender.sendMessage(Lang.getComponent("bet-revert-complete-message", sender.locale()))
     }
 
-    @CommandPermission("raceassist.commands.bet.revert.jockey")
-    @CommandMethod("player <operateRaceId> <playerName>")
+    @Permission("raceassist.commands.bet.revert.jockey")
+    @Command("player <operateRaceId> <playerName>")
     @CommandDescription("そのレースに対して特定のプレイヤーのものを返金します")
     suspend fun returnPlayer(
         sender: CommandSender,
@@ -82,8 +82,8 @@ class BetRevertCommand {
         sender.sendMessage(Lang.getComponent("bet-revert-complete-message", sender.locale()))
     }
 
-    @CommandPermission("raceassist.commands.bet.revert.all")
-    @CommandMethod("all <operateRaceId>")
+    @Permission("raceassist.commands.bet.revert.all")
+    @Command("all <operateRaceId>")
     @CommandDescription("そのレースに対して賭けられたものをすべて返金します")
     suspend fun returnAll(
         sender: CommandSender,

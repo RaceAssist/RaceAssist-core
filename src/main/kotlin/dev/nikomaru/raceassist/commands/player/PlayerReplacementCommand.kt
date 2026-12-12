@@ -17,9 +17,9 @@
 
 package dev.nikomaru.raceassist.commands.player
 
-import cloud.commandframework.annotations.Argument
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
+import org.incendo.cloud.annotations.Argument
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
@@ -28,11 +28,11 @@ import dev.nikomaru.raceassist.utils.Utils.locale
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 
-@CommandMethod("ra|RaceAssist player")
+@Command("ra|RaceAssist player")
 class PlayerReplacementCommand {
 
-    @CommandPermission("raceassist.commands.player.replacement")
-    @CommandMethod("replacement set <operateRaceId> <playerName> <replacement>")
+    @Permission("raceassist.commands.player.replacement")
+    @Command("replacement set <operateRaceId> <playerName> <replacement>")
     suspend fun setReplacement(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId,
@@ -48,8 +48,8 @@ class PlayerReplacementCommand {
         sender.sendMessage(Lang.getComponent("player-set-replacement", locale))
     }
 
-    @CommandPermission("raceassist.commands.player.replacement")
-    @CommandMethod("replacement remove <operateRaceId> <playerName>")
+    @Permission("raceassist.commands.player.replacement")
+    @Command("replacement remove <operateRaceId> <playerName>")
     suspend fun removeReplacement(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId,

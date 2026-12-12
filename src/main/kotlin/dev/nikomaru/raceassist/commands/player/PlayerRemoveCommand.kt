@@ -17,9 +17,9 @@
 
 package dev.nikomaru.raceassist.commands.player
 
-import cloud.commandframework.annotations.Argument
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
+import org.incendo.cloud.annotations.Argument
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
@@ -28,10 +28,10 @@ import dev.nikomaru.raceassist.utils.Utils.locale
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 
-@CommandMethod("ra|RaceAssist player")
+@Command("ra|RaceAssist player")
 class PlayerRemoveCommand {
-    @CommandPermission("raceassist.commands.player.remove")
-    @CommandMethod("remove <operateRaceId> <playerName>")
+    @Permission("raceassist.commands.player.remove")
+    @Command("remove <operateRaceId> <playerName>")
     suspend fun removePlayer(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId,

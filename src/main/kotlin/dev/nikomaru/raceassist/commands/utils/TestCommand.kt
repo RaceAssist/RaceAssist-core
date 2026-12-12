@@ -17,15 +17,15 @@
 
 package dev.nikomaru.raceassist.commands.utils
 
-import cloud.commandframework.annotations.Argument
-import cloud.commandframework.annotations.CommandMethod
+import org.incendo.cloud.annotations.Argument
+import org.incendo.cloud.annotations.Command
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-@CommandMethod("ra-test")
+@Command("ra-test")
 class TestCommand {
 
-    @CommandMethod("display <x> <y> <z> <mills>")
+    @Command("display <x> <y> <z> <mills>")
     suspend fun display(
         sender: CommandSender,
         @Argument(value = "x") x: Double,

@@ -17,10 +17,10 @@
 
 package dev.nikomaru.raceassist.games.bet.commands
 
-import cloud.commandframework.annotations.Argument
-import cloud.commandframework.annotations.CommandDescription
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
+import org.incendo.cloud.annotations.Argument
+import org.incendo.cloud.annotations.CommandDescription
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.games.bet.BetUtils
 import dev.nikomaru.raceassist.games.bet.gui.BetGui
@@ -33,10 +33,10 @@ import kotlinx.coroutines.withContext
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-@CommandMethod("ra|RaceAssist bet")
+@Command("ra|RaceAssist bet")
 class BetOpenCommand {
-    @CommandPermission("raceassist.commands.bet.open")
-    @CommandMethod("open <raceId>")
+    @Permission("raceassist.commands.bet.open")
+    @Command("open <raceId>")
     @CommandDescription("賭けるためのGUIを表示します")
     suspend fun openVending(
         sender: CommandSender,

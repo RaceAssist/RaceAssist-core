@@ -17,9 +17,9 @@
 
 package dev.nikomaru.raceassist.commands.race
 
-import cloud.commandframework.annotations.Argument
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
+import org.incendo.cloud.annotations.Argument
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
 import com.github.shynixn.mccoroutine.bukkit.launch
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.api.core.manager.PlaceManager
@@ -47,12 +47,12 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import kotlin.math.roundToInt
 
-@CommandMethod("ra|RaceAssist race")
+@Command("ra|RaceAssist race")
 class RaceDebugCommand : KoinComponent {
     val plugin: RaceAssist by inject()
 
-    @CommandPermission("raceassist.commands.race.debug")
-    @CommandMethod("debug <operateRaceId>")
+    @Permission("raceassist.commands.race.debug")
+    @Command("debug <operateRaceId>")
     suspend fun debug(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId

@@ -17,10 +17,10 @@
 
 package dev.nikomaru.raceassist.commands.setting
 
-import cloud.commandframework.annotations.Argument
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
-import cloud.commandframework.annotations.Regex
+import org.incendo.cloud.annotations.Argument
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
+import org.incendo.cloud.annotations.Regex
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.data.files.RaceUtils
 import dev.nikomaru.raceassist.utils.lang.Lang
@@ -33,10 +33,10 @@ import dev.nikomaru.raceassist.data.value.RaceId
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-@CommandMethod("ra|RaceAssist setting")
+@Command("ra|RaceAssist setting")
 class SettingCreateCommand {
-    @CommandPermission("raceassist.commands.setting.create")
-    @CommandMethod("create <raceId> <placeId>")
+    @Permission("raceassist.commands.setting.create")
+    @Command("create <raceId> <placeId>")
     suspend fun create(
         sender: CommandSender,
         @Argument(value = "raceId") @Regex(value = CommonId.ID_REGEX) raceId: RaceId,

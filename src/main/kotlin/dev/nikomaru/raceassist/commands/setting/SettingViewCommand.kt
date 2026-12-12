@@ -17,9 +17,9 @@
 
 package dev.nikomaru.raceassist.commands.setting
 
-import cloud.commandframework.annotations.Argument
-import cloud.commandframework.annotations.CommandMethod
-import cloud.commandframework.annotations.CommandPermission
+import org.incendo.cloud.annotations.Argument
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.data.files.RaceUtils
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
@@ -28,11 +28,11 @@ import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 import java.util.*
 
-@CommandMethod("ra|RaceAssist setting")
+@Command("ra|RaceAssist setting")
 class SettingViewCommand {
 
-    @CommandMethod("view <operateRaceId>")
-    @CommandPermission("raceassist.commands.setting.view")
+    @Command("view <operateRaceId>")
+    @Permission("raceassist.commands.setting.view")
     suspend fun view(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId
