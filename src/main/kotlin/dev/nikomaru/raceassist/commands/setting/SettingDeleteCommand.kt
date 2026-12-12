@@ -20,7 +20,6 @@ package dev.nikomaru.raceassist.commands.setting
 import cloud.commandframework.annotations.Argument
 import cloud.commandframework.annotations.CommandMethod
 import cloud.commandframework.annotations.CommandPermission
-import cloud.commandframework.annotations.Confirmation
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
@@ -31,7 +30,6 @@ import org.bukkit.entity.Player
 class SettingDeleteCommand {
     @CommandPermission("raceassist.commands.setting.delete")
     @CommandMethod("delete <operateRaceId>")
-    @Confirmation
     suspend fun delete(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId

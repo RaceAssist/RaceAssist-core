@@ -33,7 +33,6 @@ class BetPayCommand {
     @CommandPermission("raceassist.commands.bet.return.jockey")
     @CommandMethod("pay <operateRaceId> <playerName>")
     @CommandDescription("払い戻し用のコマンド")
-    @Confirmation
     suspend fun returnJockey(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId,

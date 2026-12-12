@@ -47,7 +47,6 @@ class BetRevertCommand {
     @CommandPermission("raceassist.commands.bet.revert.row")
     @CommandMethod("row <operateRaceId> <uuid>")
     @CommandDescription("そのレースの指定した番号の行のベットを返金します")
-    @Confirmation
     suspend fun returnRow(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId,
@@ -63,7 +62,6 @@ class BetRevertCommand {
     @CommandPermission("raceassist.commands.bet.revert.jockey")
     @CommandMethod("player <operateRaceId> <playerName>")
     @CommandDescription("そのレースに対して特定のプレイヤーのものを返金します")
-    @Confirmation
     suspend fun returnPlayer(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId,
@@ -87,7 +85,6 @@ class BetRevertCommand {
     @CommandPermission("raceassist.commands.bet.revert.all")
     @CommandMethod("all <operateRaceId>")
     @CommandDescription("そのレースに対して賭けられたものをすべて返金します")
-    @Confirmation
     suspend fun returnAll(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId

@@ -26,7 +26,6 @@ vault = "1.7.1"
 paper-api = { group = "io.papermc.paper", name = "paper-api", version.ref = "paper" }
 vault-api = { group = "com.github.MilkBowl", name = "vaultAPI", version.ref = "vault" }
 cloud-core = { group = "cloud.commandframework", name = "cloud-core", version.ref = "cloud" }
-cloud-kotlin-extension = { group = "cloud.commandframework", name = "cloud-kotlin-extensions", version.ref = "cloud" }
 cloud-paper = { group = "cloud.commandframework", name = "cloud-paper", version.ref = "cloud" }
 cloud-annotations = { group = "cloud.commandframework", name = "cloud-annotations", version.ref = "cloud" }
 cloud-kotlin-coroutines-annotations = { group = "cloud.commandframework", name = "cloud-kotlin-coroutines-annotations", version.ref = "cloud" }
@@ -66,7 +65,6 @@ dokka = { id = "org.jetbrains.dokka", version = "1.9.20" }
 [bundles]
 command = [
     "cloud-core",
-    "cloud-kotlin-extension",
     "cloud-paper",
     "cloud-annotations",
     "cloud-kotlin-coroutines-annotations",

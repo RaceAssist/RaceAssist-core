@@ -30,7 +30,6 @@ import org.bukkit.entity.Player
 class BetDeleteCommand {
     @CommandPermission("raceassist.commands.bet.delete")
     @CommandMethod("delete <operateRaceId>")
-    @Confirmation
     @CommandDescription("レースに対して賭けられているものを削除します")
     suspend fun delete(
         sender: CommandSender,
