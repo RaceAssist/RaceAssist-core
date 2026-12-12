@@ -11,6 +11,8 @@ on:
 
 permissions:
   issues: write
+  # Merging an alias into a label relabels the pull requests that carry the alias
+  pull-requests: write
 
 jobs:
   sync-labels:
