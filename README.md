@@ -12,7 +12,7 @@ Minecraft（Paper）上で競馬をはじめとする各種レースを運営で
 - **コース登録とレース運営**: 管理者が閉じた非交差周回コースの内周・外周境界（`place`）を登録し、レースの作成およびスタッフ・騎手（参加者）の登録を行います。各走者のコース中心からの角度（`atan`）によりリアルタイムで順位を判定し、周回数をカウントして観客へ順位・フィニッシュを通知します。観客は観戦に参加・退出でき、レース結果と馬のデータが記録されます。
 - **賭けと配当（Vault 連携）**: プレイヤーはゲーム内 GUI から出走者へ賭けることができます。配当は Vault 経済プラグインと連携し、設定可能なレートによるパリミュチュエル方式で算出・払い戻しされます。
 - **コマンド**: メインコマンド `/ra` の配下に `place`、`race` / `setting`、`player`、`bet`、`audience`、`horse` などのサブコマンドを備えています。全コマンド一覧はドキュメントサイトを参照してください。
-- **多言語翻訳**: プレイヤーのクライアント言語に応じてメッセージを表示します。`ja_JP` と `en_US` を同梱し、フォールバック言語は `ja_JP` です。管理者は `plugins/RaceAssist/translation/` に `<locale>.properties` を配置することで言語の上書き・追加が可能です。翻訳プロジェクトは [Crowdin](https://crowdin.com/project/raceassist) で公開しています。
+- **多言語翻訳**: プレイヤーのクライアント言語に応じてメッセージを表示します。`ja_JP` と `en_US` を同梱し、フォールバック言語は `ja_JP` です。管理者は `plugins/RaceAssist/translation/` に `<locale>.properties` を配置することで言語の上書き・追加が可能です。
 - **HTTP API（MineAuth 連携・任意）**: [MineAuth](https://github.com/morinoparty/MineAuth) 1.0.3 が導入されている場合、`/api/v1/plugins/raceassist` 配下にエンドポイントをマウントします（MineAuth 未導入時は API のみ無効となり、プラグインは通常通り動作します）。
   - 公開 `GET`: `/places`, `/places/{placeId}`, `/races`, `/races/{raceId}`, `/races/{raceId}/odds`, `/races/{raceId}/result`, `/horses/{horseId}`
   - 認証必須: `GET /races/{raceId}/bets`（レースオーナーまたはスタッフ）, `POST /races/{raceId}/bets`（ログイン中プレイヤーとして投票）, `GET /me/bets`
