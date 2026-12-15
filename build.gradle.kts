@@ -44,7 +44,7 @@ allprojects {
         compileKotlin {
             compilerOptions.jvmTarget.set(JvmTarget.JVM_25)
             compilerOptions.javaParameters = true
-            compilerOptions.languageVersion.set(KotlinVersion.KOTLIN_2_0)
+            compilerOptions.languageVersion.set(KotlinVersion.KOTLIN_2_2)
         }
         compileTestKotlin {
             compilerOptions.jvmTarget.set(JvmTarget.JVM_25)
