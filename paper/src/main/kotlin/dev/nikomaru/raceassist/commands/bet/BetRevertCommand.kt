@@ -17,11 +17,11 @@
 
 package dev.nikomaru.raceassist.games.bet.commands
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.*
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.games.bet.BetUtils
 import dev.nikomaru.raceassist.data.database.BetList
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
@@ -56,7 +56,7 @@ class BetRevertCommand {
         if (RaceAssist.api.getRaceManager(raceId)?.senderHasControlPermission(sender) != true) return
         if (!BetUtils.playerCanPay(raceId, BetUtils.getRowBet(raceId, row), sender)) return
         returnRowBet(row, raceId, sender)
-        sender.sendMessage(Lang.getComponent("bet-revert-complete-message", sender.locale()))
+        sender.sendMessage(Component.translatable("raceassist.bet-revert-complete-message"))
     }
 
     @Permission("raceassist.commands.bet.revert.jockey")
@@ -70,16 +70,16 @@ class BetRevertCommand {
         if (RaceAssist.api.getRaceManager(raceId)?.senderHasControlPermission(sender) != true) return
         val jockey =
             Bukkit.getOfflinePlayerIfCached(playerName)
-                ?: return sender.sendMessage(Lang.getComponent("player-add-not-exist", sender.locale()))
+                ?: return sender.sendMessage(Component.translatable("raceassist.player-add-not-exist"))
         val raceManager = RaceAssist.api.getRaceManager(raceId)
-            ?: return sender.sendMessage(Lang.getComponent("no-exist-this-raceid-race", sender.locale()))
+            ?: return sender.sendMessage(Component.translatable("raceassist.no-exist-this-raceid-race", Component.text(raceId.toString())))
         if (!raceManager.getJockeys().contains(jockey)) {
-            sender.sendMessage(Lang.getComponent("player-not-jockey", sender.locale(), jockey.name))
+            sender.sendMessage(Component.translatable("raceassist.player-not-jockey", Component.text(jockey.name.toString())))
             return
         }
         if (!BetUtils.playerCanPay(raceId, BetUtils.getJockeyBetSum(raceId, jockey), sender)) return
         returnPlayerBet(raceId, jockey, sender)
-        sender.sendMessage(Lang.getComponent("bet-revert-complete-message", sender.locale()))
+        sender.sendMessage(Component.translatable("raceassist.bet-revert-complete-message"))
     }
 
     @Permission("raceassist.commands.bet.revert.all")
@@ -92,7 +92,7 @@ class BetRevertCommand {
         if (RaceAssist.api.getRaceManager(raceId)?.senderHasControlPermission(sender) != true) return
         if (!BetUtils.playerCanPay(raceId, BetUtils.getBetSum(raceId), sender)) return
         revertAllBet(raceId, sender)
-        sender.sendMessage(Lang.getComponent("bet-revert-complete-message", sender.locale()))
+        sender.sendMessage(Component.translatable("raceassist.bet-revert-complete-message"))
     }
 
     private suspend fun revertAllBet(raceId: IdentifiableRaceId, executor: CommandSender) {
@@ -105,12 +105,7 @@ class BetRevertCommand {
                 val uniqueId = UUID.randomUUID()
                 betManager.depositToPlayer(receiver, it[BetList.betting].toDouble(), uniqueId)
                 executor.sendMessage(
-                    Lang.getComponent(
-                        "bet-revert-return-message-owner",
-                        executor.locale(),
-                        receiver.name,
-                        it[BetList.betting]
-                    )
+                    Component.translatable("raceassist.bet-revert-return-message-owner", Component.text(receiver.name.toString()), Component.text(it[BetList.betting].toString()))
                 )
                 sendRevertMessage(receiver, owner, it)
             }
@@ -130,12 +125,7 @@ class BetRevertCommand {
                     val uniqueId = UUID.randomUUID()
                     betManager.depositToPlayer(receiver, it[BetList.betting].toDouble(), uniqueId)
                     executor.sendMessage(
-                        Lang.getComponent(
-                            "bet-revert-return-message-owner",
-                            executor.locale(),
-                            receiver.name,
-                            it[BetList.betting]
-                        )
+                        Component.translatable("raceassist.bet-revert-return-message-owner", Component.text(receiver.name.toString()), Component.text(it[BetList.betting].toString()))
                     )
                     sendRevertMessage(receiver, owner, it)
                 }
@@ -147,7 +137,6 @@ class BetRevertCommand {
         val raceManager = RaceAssist.api.getRaceManager(raceId)!!
         val betManager = RaceAssist.api.getBetManager(raceId)!!
         val owner = raceManager.getOwner()
-        val locale = executor.locale()
         newSuspendedTransaction(Dispatchers.IO) {
             BetList.selectAll().where { (BetList.rowUniqueId eq row.toString()) and (BetList.raceId eq raceId.raceId) }
                 .forEach {
@@ -155,12 +144,7 @@ class BetRevertCommand {
                     val uniqueId = UUID.randomUUID()
                     betManager.depositToPlayer(receiver, it[BetList.betting].toDouble(), uniqueId)
                     executor.sendMessage(
-                        Lang.getComponent(
-                            "bet-revert-return-message-owner",
-                            locale,
-                            receiver.name,
-                            it[BetList.betting]
-                        )
+                        Component.translatable("raceassist.bet-revert-return-message-owner", Component.text(receiver.name.toString()), Component.text(it[BetList.betting].toString()))
                     )
                     sendRevertMessage(receiver, owner, it)
                 }
@@ -172,14 +156,7 @@ class BetRevertCommand {
     private fun sendRevertMessage(receiver: OfflinePlayer, owner: OfflinePlayer, it: ResultRow) {
         if (receiver.isOnline) {
             (receiver as Player).sendMessage(
-                Lang.getComponent(
-                    "bet-revert-return-message-player",
-                    receiver.locale(),
-                    owner.name,
-                    it[BetList.raceId],
-                    it[BetList.jockeyUniqueId].toUUID().toOfflinePlayer().name,
-                    it[BetList.betting]
-                )
+                Component.translatable("raceassist.bet-revert-return-message-player", Component.text(owner.name.toString()), Component.text(it[BetList.raceId]), Component.text(it[BetList.jockeyUniqueId].toUUID().toOfflinePlayer().name.toString()), Component.text(it[BetList.betting].toString()))
             )
         }
     }

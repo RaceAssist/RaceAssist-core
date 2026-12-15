@@ -1,3 +1,0 @@
-files:
-  - source: paper/src/main/resources/lang/ja_JP.properties
-    translation: /paper/src/main/resources/lang/%locale_with_underscore%.properties

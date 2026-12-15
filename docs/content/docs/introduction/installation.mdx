@@ -39,15 +39,17 @@ RaceAssist は `plugins/RaceAssist` に次のファイルとフォルダを作�
 | `RaceData/<レースID>.json` | レースの設定と賭けの設定 |
 | `result/<レースID>.json` | レースの結果 |
 | `horse/<馬のUUID>.json` | 記録した馬のデータ |
-| `lang/` | 翻訳ファイルを置くフォルダ |
+| `translation/<ロケール>.properties` | 翻訳ファイル。初回起動時に `ja_JP` と `en_US` を書き出します |
 
 ## 翻訳
 
 メッセージはプレイヤーのクライアントの言語で表示します。
 同梱している言語は `ja_JP` と `en_US` で、対応する翻訳がない言語では `ja_JP` を使います。
 
-`plugins/RaceAssist/lang` に `<ロケール>.properties` (例: `en_US.properties`) を置くと、同梱の翻訳の代わりにそのファイルを使います。
-翻訳は [Crowdin](https://crowdin.com/project/raceassist) でも受け付けています。
+`plugins/RaceAssist/translation` のファイルを編集すると、その内容で表示します。ファイルにないキーは同梱の翻訳を使います。
+`<ロケール>.properties` (例: `ko_KR.properties`) を追加すると、その言語も使えます。
+キーは `raceassist.` で始まり、値は [MiniMessage](https://docs.advntr.dev/minimessage/format.html) 形式で、引数は `<arg:0>` のように書きます。
+変更は `/ra reload` で反映します。
 
 ## 次のステップ
 

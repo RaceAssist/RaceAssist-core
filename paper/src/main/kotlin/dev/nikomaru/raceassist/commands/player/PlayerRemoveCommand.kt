@@ -17,11 +17,11 @@
 
 package dev.nikomaru.raceassist.commands.player
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import dev.nikomaru.raceassist.utils.Utils.locale
@@ -37,13 +37,12 @@ class PlayerRemoveCommand {
        @Argument(value = "operateRaceId") raceId: OperateRaceId,
         @Argument(value = "playerName", suggestions = SuggestionId.PLAYER_NAME) playerName: String
     ) {
-        val locale = sender.locale()
         val player = Bukkit.getOfflinePlayerIfCached(playerName)
-            ?: return sender.sendMessage(Lang.getComponent("player-add-not-exist", locale))
+            ?: return sender.sendMessage(Component.translatable("raceassist.player-add-not-exist"))
         val raceManager = RaceAssist.api.getRaceManager(raceId)
         if (raceManager?.senderHasControlPermission(sender) != true) return
         raceManager.removeJockey(player)
-        sender.sendMessage(Lang.getComponent("to-delete-player-from-race-group", locale, raceId))
+        sender.sendMessage(Component.translatable("raceassist.to-delete-player-from-race-group", Component.text(raceId.toString())))
 
     }
 }

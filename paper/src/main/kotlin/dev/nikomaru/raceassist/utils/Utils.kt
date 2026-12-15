@@ -20,7 +20,6 @@ package dev.nikomaru.raceassist.utils
 import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
 import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
 import dev.nikomaru.raceassist.utils.coroutines.async
-import dev.nikomaru.raceassist.utils.lang.Lang
 import io.ktor.client.*
 import io.ktor.client.engine.java.*
 import io.ktor.client.plugins.*
@@ -30,6 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.translation.GlobalTranslator
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import net.kyori.adventure.title.Title.title
 import org.bukkit.Bukkit
@@ -72,15 +72,15 @@ object Utils {
                 if (currentLap == lap - 1) {
                     player.showTitle(
                         title(
-                            (Lang.getComponent("last-lap", player.locale())),
-                            Lang.getComponent("one-step-forward-lap", player.locale())
+                            (GlobalTranslator.render(Component.translatable("raceassist.last-lap"), player.locale())),
+                            GlobalTranslator.render(Component.translatable("raceassist.one-step-forward-lap"), player.locale())
                         )
                     )
                 } else {
                     player.showTitle(
                         title(
-                            Lang.getComponent("now-lap", player.locale(), currentLap, lap),
-                            Lang.getComponent("one-step-forward-lap", player.locale())
+                            GlobalTranslator.render(Component.translatable("raceassist.now-lap", Component.text(currentLap.toString()), Component.text(lap.toString())), player.locale()),
+                            GlobalTranslator.render(Component.translatable("raceassist.one-step-forward-lap"), player.locale())
                         )
                     )
                 }
@@ -89,8 +89,8 @@ object Utils {
             } else if (currentLap < beforeLap) {
                 player.showTitle(
                     title(
-                        Lang.getComponent("now-lap", player.locale(), currentLap, lap),
-                        Lang.getComponent("one-step-backwards-lap", player.locale())
+                        GlobalTranslator.render(Component.translatable("raceassist.now-lap", Component.text(currentLap.toString()), Component.text(lap.toString())), player.locale()),
+                        GlobalTranslator.render(Component.translatable("raceassist.one-step-backwards-lap"), player.locale())
                     )
                 )
                 delay(count)

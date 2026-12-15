@@ -17,13 +17,13 @@
 
 package dev.nikomaru.raceassist.commands.setting
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.Permission
 import org.incendo.cloud.annotations.Regex
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.data.files.RaceUtils
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.CommonId
 import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
@@ -47,15 +47,15 @@ class SettingCreateCommand {
             return
         }
         if (RaceUtils.existsRace(raceId)) {
-            sender.sendMessage(Lang.getComponent("already-used-the-name-race", sender.locale()))
+            sender.sendMessage(Component.translatable("raceassist.already-used-the-name-race"))
             return
         }
         if (!RaceUtils.existsPlace(placeId)) {
-            sender.sendMessage(Lang.getComponent("not-exists-place", sender.locale()))
+            sender.sendMessage(Component.translatable("raceassist.not-exists-place"))
             return
         }
         RaceAssist.api.getDataManager().createRace(raceId, placeId, sender)
-        sender.sendMessage(Lang.getComponent("to-create-race", sender.locale()))
+        sender.sendMessage(Component.translatable("raceassist.to-create-race"))
 
     }
 }

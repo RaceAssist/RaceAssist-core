@@ -17,12 +17,12 @@
 
 package dev.nikomaru.raceassist.commands.setting
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.Permission
 import org.incendo.cloud.annotation.specifier.Range
 import dev.nikomaru.raceassist.RaceAssist
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import org.bukkit.command.CommandSender
@@ -46,11 +46,11 @@ class SettingLapCommand {
         if (raceManager?.senderHasControlPermission(sender) != true) return
 
         if (lap < 1) {
-            sender.sendMessage(Lang.getComponent("to-need-enter-over-1", sender.locale()))
+            sender.sendMessage(Component.translatable("raceassist.to-need-enter-over-1"))
             return
         }
         raceManager.setLap(lap)
-        sender.sendMessage(Lang.getComponent("to-set-lap", sender.locale()))
+        sender.sendMessage(Component.translatable("raceassist.to-set-lap"))
 
     }
 }

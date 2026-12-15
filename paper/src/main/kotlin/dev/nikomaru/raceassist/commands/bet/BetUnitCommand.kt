@@ -17,13 +17,13 @@
 
 package dev.nikomaru.raceassist.games.bet.commands
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.Permission
 import org.incendo.cloud.annotation.specifier.Range
 import dev.nikomaru.raceassist.RaceAssist
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import dev.nikomaru.raceassist.utils.Utils.locale
@@ -40,11 +40,10 @@ class BetUnitCommand {
        @Argument(value = "operateRaceId") raceId: OperateRaceId,
         @Argument(value = "unit") @Range(min = "1", max = "100000") unit: Int
     ) {
-        val locale = sender.locale()
         if (RaceAssist.api.getRaceManager(raceId)?.senderHasControlPermission(sender) != true) return
         val betManager = RaceAssist.api.getBetManager(raceId)
-            ?: return sender.sendMessage(Lang.getComponent("no-exist-this-raceid-race", sender.locale()))
+            ?: return sender.sendMessage(Component.translatable("raceassist.no-exist-this-raceid-race", Component.text(raceId.toString())))
         betManager.setBetUnit(unit)
-        sender.sendMessage(Lang.getComponent("change-bet-unit-message", locale, raceId, unit))
+        sender.sendMessage(Component.translatable("raceassist.change-bet-unit-message", Component.text(raceId.toString()), Component.text(unit.toString())))
     }
 }

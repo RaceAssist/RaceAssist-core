@@ -17,11 +17,11 @@
 
 package dev.nikomaru.raceassist.commands.setting
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import dev.nikomaru.raceassist.utils.Utils.locale
@@ -42,14 +42,13 @@ class SettingStaffCommand {
         val raceManager = RaceAssist.api.getRaceManager(raceId)
         if (raceManager?.senderHasControlPermission(sender) != true) return
 
-        val locale = sender.locale()
         val target = Bukkit.getOfflinePlayerIfCached(playerName)
-            ?: return sender.sendMessage(Lang.getComponent("player-add-not-exist", locale))
+            ?: return sender.sendMessage(Component.translatable("raceassist.player-add-not-exist"))
 
         if (raceManager.addStaff(target)) {
-            sender.sendMessage(Lang.getComponent("add-staff", locale))
+            sender.sendMessage(Component.translatable("raceassist.add-staff"))
         } else {
-            sender.sendMessage(Lang.getComponent("already-added-staff", locale))
+            sender.sendMessage(Component.translatable("raceassist.already-added-staff"))
         }
 
     }
@@ -63,17 +62,16 @@ class SettingStaffCommand {
         val raceManager = RaceAssist.api.getRaceManager(raceId)
         if (raceManager?.senderHasControlPermission(sender) != true) return
 
-        val locale = sender.locale()
         val target = Bukkit.getOfflinePlayerIfCached(playerName)
-            ?: return sender.sendMessage(Lang.getComponent("player-add-not-exist", locale))
+            ?: return sender.sendMessage(Component.translatable("raceassist.player-add-not-exist"))
         if (raceManager.getOwner() == target) {
-            return sender.sendMessage(Lang.getComponent("cant-remove-yourself-staff", locale))
+            return sender.sendMessage(Component.translatable("raceassist.cant-remove-yourself-staff"))
         }
 
         if (raceManager.removeStaff(target)) {
-            sender.sendMessage(Lang.getComponent("delete-staff", locale))
+            sender.sendMessage(Component.translatable("raceassist.delete-staff"))
         } else {
-            sender.sendMessage(Lang.getComponent("not-find-staff", locale))
+            sender.sendMessage(Component.translatable("raceassist.not-find-staff"))
         }
 
     }

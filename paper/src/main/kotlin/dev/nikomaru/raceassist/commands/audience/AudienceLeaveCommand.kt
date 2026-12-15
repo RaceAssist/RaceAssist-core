@@ -17,10 +17,10 @@
 
 package dev.nikomaru.raceassist.commands.audience
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.Permission
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
 import dev.nikomaru.raceassist.data.value.RaceId
@@ -38,10 +38,10 @@ class AudienceLeaveCommand {
             return
         }
         if (audience[raceId]?.contains(sender.uniqueId) == false) {
-            sender.sendMessage(Lang.getComponent("now-not-belong", sender.locale()))
+            sender.sendMessage(Component.translatable("raceassist.now-not-belong"))
             return
         }
         audience[raceId]?.remove(sender.uniqueId)
-        sender.sendMessage(Lang.getComponent("to-exit-the-group", sender.locale()))
+        sender.sendMessage(Component.translatable("raceassist.to-exit-the-group"))
     }
 }

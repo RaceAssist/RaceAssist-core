@@ -17,11 +17,11 @@
 
 package dev.nikomaru.raceassist.commands.player
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import dev.nikomaru.raceassist.utils.Utils.locale
@@ -39,13 +39,12 @@ class PlayerReplacementCommand {
         @Argument(value = "playerName", suggestions = SuggestionId.PLAYER_NAME) playerName: String,
         @Argument(value = "replacement") replacement: String
     ) {
-        val locale = sender.locale()
         val player = Bukkit.getOfflinePlayerIfCached(playerName)
-            ?: return sender.sendMessage(Lang.getComponent("player-add-not-exist", locale))
+            ?: return sender.sendMessage(Component.translatable("raceassist.player-add-not-exist"))
         val raceManager = RaceAssist.api.getRaceManager(raceId)
         if (raceManager?.senderHasControlPermission(sender) != true) return
         raceManager.addReplacement(player.uniqueId, replacement)
-        sender.sendMessage(Lang.getComponent("player-set-replacement", locale))
+        sender.sendMessage(Component.translatable("raceassist.player-set-replacement"))
     }
 
     @Permission("raceassist.commands.player.replacement")
@@ -55,12 +54,11 @@ class PlayerReplacementCommand {
        @Argument(value = "operateRaceId") raceId: OperateRaceId,
         @Argument(value = "playerName", suggestions = SuggestionId.PLAYER_NAME) playerName: String
     ) {
-        val locale = sender.locale()
         val player = Bukkit.getOfflinePlayerIfCached(playerName)
-            ?: return sender.sendMessage(Lang.getComponent("player-add-not-exist", locale))
+            ?: return sender.sendMessage(Component.translatable("raceassist.player-add-not-exist"))
         val raceManager = RaceAssist.api.getRaceManager(raceId)
         if (raceManager?.senderHasControlPermission(sender) != true) return
         raceManager.removeReplacement(player.uniqueId)
-        sender.sendMessage(Lang.getComponent("player-remove-replacement", locale))
+        sender.sendMessage(Component.translatable("raceassist.player-remove-replacement"))
     }
 }

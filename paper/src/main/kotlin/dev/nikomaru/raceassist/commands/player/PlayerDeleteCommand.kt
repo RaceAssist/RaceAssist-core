@@ -17,11 +17,11 @@
 
 package dev.nikomaru.raceassist.commands.player
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import dev.nikomaru.raceassist.utils.Utils.locale
@@ -43,8 +43,7 @@ class PlayerDeleteCommand {
         raceManager.getJockeys().forEach {
             raceManager.removeJockey(it)
         }
-        val locale = sender.locale()
-        sender.sendMessage(Lang.getComponent("to-delete-all-player-from-race-group", locale, raceId))
+        sender.sendMessage(Component.translatable("raceassist.to-delete-all-player-from-race-group", Component.text(raceId.toString())))
 
     }
 }

@@ -17,10 +17,10 @@
 
 package dev.nikomaru.raceassist.games.bet.commands
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.*
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.games.bet.BetUtils
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import dev.nikomaru.raceassist.utils.Utils.locale
@@ -40,15 +40,15 @@ class BetPayCommand {
     ) {
         val locale = sender.locale()
         val jockey = Bukkit.getOfflinePlayerIfCached(playerName)
-            ?: return sender.sendMessage(Lang.getComponent("player-add-not-exist", locale))
+            ?: return sender.sendMessage(Component.translatable("raceassist.player-add-not-exist"))
         val raceManager = RaceAssist.api.getRaceManager(raceId)
-            ?: return sender.sendMessage(Lang.getComponent("no-exist-this-raceid-race", sender.locale()))
+            ?: return sender.sendMessage(Component.translatable("raceassist.no-exist-this-raceid-race", Component.text(raceId.toString())))
         if (!raceManager.getJockeys().contains(jockey)) {
-            sender.sendMessage(Lang.getComponent("player-not-jockey", locale, jockey.name))
+            sender.sendMessage(Component.translatable("raceassist.player-not-jockey", Component.text(jockey.name.toString())))
             return
         }
         if (!BetUtils.playerCanPay(raceId, BetUtils.getBetSum(raceId), sender)) return
         BetUtils.payDividend(jockey, raceId, sender, locale)
-        sender.sendMessage(Lang.getComponent("finish-pay", locale))
+        sender.sendMessage(Component.translatable("raceassist.finish-pay"))
     }
 }

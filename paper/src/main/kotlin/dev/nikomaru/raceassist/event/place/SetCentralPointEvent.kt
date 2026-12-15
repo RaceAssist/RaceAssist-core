@@ -17,9 +17,9 @@
 
 package dev.nikomaru.raceassist.event.place
 
+import net.kyori.adventure.text.Component
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.api.core.manager.PlaceManager
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.utils.Utils.canSetCentral
 import dev.nikomaru.raceassist.utils.Utils.centralPlaceId
 import org.bukkit.event.EventHandler
@@ -42,7 +42,7 @@ class SetCentralPointEvent : Listener {
         placeManager.setCentralPointX(event.clickedBlock?.location?.blockX ?: 0)
         placeManager.setCentralPointY(event.clickedBlock?.location?.blockZ ?: 0)
 
-        event.player.sendMessage(Lang.getComponent("to-set-this-point-central", event.player.locale()))
+        event.player.sendMessage(Component.translatable("raceassist.to-set-this-point-central"))
         canSetCentral.remove(event.player.uniqueId)
     }
 }

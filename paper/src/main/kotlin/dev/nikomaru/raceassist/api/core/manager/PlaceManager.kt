@@ -17,6 +17,7 @@
 
 package dev.nikomaru.raceassist.api.core.manager
 
+import net.kyori.adventure.text.Component
 import com.github.shynixn.mccoroutine.bukkit.launch
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.data.files.RaceUtils
@@ -24,7 +25,6 @@ import dev.nikomaru.raceassist.data.files.RaceUtils.save
 import dev.nikomaru.raceassist.data.plugin.CalculatePolygon
 import dev.nikomaru.raceassist.data.plugin.PlaceConfig
 import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.utils.Utils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -318,7 +318,7 @@ sealed class PlaceManager(val placeId: IdentifiablePlaceId) : KoinComponent {
             }
             (sender as Player)
             if (!existStaff(sender)) {
-                sender.sendMessage(Lang.getComponent("only-race-creator-can-setting", sender.locale()))
+                sender.sendMessage(Component.translatable("raceassist.only-race-creator-can-setting"))
                 return false
             }
             return true
@@ -548,7 +548,7 @@ sealed class PlaceManager(val placeId: IdentifiablePlaceId) : KoinComponent {
             }
             (sender as Player)
             if (!existStaff(sender)) {
-                sender.sendMessage(Lang.getComponent("only-race-creator-can-setting", sender.locale()))
+                sender.sendMessage(Component.translatable("raceassist.only-race-creator-can-setting"))
                 return false
             }
             return true

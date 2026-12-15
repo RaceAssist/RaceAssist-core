@@ -17,13 +17,13 @@
 
 package dev.nikomaru.raceassist.commands.setting
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.Permission
 import org.incendo.cloud.annotations.Regex
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.data.files.RaceUtils
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.CommonId
 import dev.nikomaru.raceassist.data.value.RaceId
@@ -47,10 +47,9 @@ class SettingCopyCommand {
             sender.sendMessage("Only the player can do this.")
             return
         }
-        val locale = sender.locale()
 
         if (RaceUtils.existsRace(RaceId(raceId2))) {
-            sender.sendMessage(Lang.getComponent("already-used-the-name-race", locale))
+            sender.sendMessage(Component.translatable("raceassist.already-used-the-name-race"))
             return
         }
         RaceAssist.api.getRaceManager(raceId1)?.copyRace(RaceId(raceId2), sender)

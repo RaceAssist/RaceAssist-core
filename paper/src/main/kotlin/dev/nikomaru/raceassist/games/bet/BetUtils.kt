@@ -17,13 +17,14 @@
 
 package dev.nikomaru.raceassist.games.bet
 
+import java.text.NumberFormat
+import net.kyori.adventure.text.Component
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.games.bet.data.TempBetData
 import dev.nikomaru.raceassist.games.bet.gui.BetGui.Companion.AllPlayers
 import dev.nikomaru.raceassist.data.database.BetList
 import dev.nikomaru.raceassist.data.database.BetListData
 import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.utils.Utils.locale
 import dev.nikomaru.raceassist.utils.Utils.toUUID
 import dev.nikomaru.raceassist.utils.coroutines.minecraft
@@ -122,10 +123,9 @@ object BetUtils {
         val owner = raceManager.getOwner()
         val can = betManager.getBalance() >= amount
         if (!can) {
-            val locale = executor.locale()
-            executor.sendMessage(Lang.getComponent("no-have-money", locale))
+            executor.sendMessage(Component.translatable("raceassist.no-have-money"))
             if (owner is Player) {
-                owner.sendMessage(Lang.getComponent("no-have-money-owner", owner.locale()))
+                owner.sendMessage(Component.translatable("raceassist.no-have-money-owner"))
             }
         }
         return can
@@ -146,16 +146,9 @@ object BetUtils {
                     withContext(Dispatchers.minecraft) {
                         betManager.depositToPlayer(returnPlayer, returnAmount, UUID.randomUUID())
                     }
-                    sender.sendMessage(Lang.getComponent("paid-bet-creator", locale, returnPlayer.name, returnAmount))
+                    sender.sendMessage(Component.translatable("raceassist.paid-bet-creator", Component.text(returnPlayer.name.toString()), Component.text(NumberFormat.getInstance().format(returnAmount))))
                     returnPlayer.player?.sendMessage(
-                        Lang.getComponent(
-                            "paid-bet-player",
-                            locale,
-                            raceId,
-                            returnPlayer.name,
-                            jockey.name,
-                            returnAmount
-                        )
+                        Component.translatable("raceassist.paid-bet-player", Component.text(raceId.toString()), Component.text(returnPlayer.name.toString()), Component.text(jockey.name.toString()), Component.text(NumberFormat.getInstance().format(returnAmount)))
                     )
                 }
             BetList.deleteWhere { BetList.raceId eq raceId.raceId }
