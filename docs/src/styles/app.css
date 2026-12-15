@@ -2,6 +2,45 @@
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
 
+/* RaceAssist の色は Radix Colors の blue (https://www.radix-ui.com/colors)。chlorophyll の umi (海) の上に、colorPalette の各段階を上書きする */
+/* tokens.css (Panda CSS) の @layer tokens より、レイヤーの外にあるこの宣言が優先される */
+:root {
+    --mpc-colors-color-palette-1: #fbfdff;
+    --mpc-colors-color-palette-2: #f4faff;
+    --mpc-colors-color-palette-3: #e6f4fe;
+    --mpc-colors-color-palette-4: #d5efff;
+    --mpc-colors-color-palette-5: #c2e5ff;
+    --mpc-colors-color-palette-6: #acd8fc;
+    --mpc-colors-color-palette-7: #8ec8f6;
+    --mpc-colors-color-palette-8: #5eb1ef;
+    --mpc-colors-color-palette-9: #0090ff;
+    --mpc-colors-color-palette-10: #0588f0;
+    --mpc-colors-color-palette-11: #0d74ce;
+    --mpc-colors-color-palette-12: #113264;
+    --mpc-colors-color-palette-a1: #0080ff04;
+    --mpc-colors-color-palette-a2: #008cff0b;
+    --mpc-colors-color-palette-a3: #008ff519;
+    --mpc-colors-color-palette-a4: #009eff2a;
+    --mpc-colors-color-palette-a5: #0093ff3d;
+    --mpc-colors-color-palette-a6: #0088f653;
+    --mpc-colors-color-palette-a7: #0083eb71;
+    --mpc-colors-color-palette-a8: #0084e6a1;
+    --mpc-colors-color-palette-a9: #0090ff;
+    --mpc-colors-color-palette-a10: #0086f0fa;
+    --mpc-colors-color-palette-a11: #006dcbf2;
+    --mpc-colors-color-palette-a12: #002359ee;
+    --mpc-colors-color-palette-bg: var(--mpc-colors-color-palette-2);
+    --mpc-colors-color-palette-bg-subtle: var(--mpc-colors-color-palette-1);
+    --mpc-colors-color-palette-surface: var(--mpc-colors-color-palette-3);
+    --mpc-colors-color-palette-surface-hover: var(--mpc-colors-color-palette-4);
+    --mpc-colors-color-palette-surface-active: var(--mpc-colors-color-palette-5);
+    --mpc-colors-color-palette-fg: var(--mpc-colors-color-palette-12);
+    --mpc-colors-color-palette-fg-subtle: var(--mpc-colors-color-palette-11);
+    --mpc-colors-color-palette-solid: var(--mpc-colors-color-palette-9);
+    --mpc-colors-color-palette-solid-emphasized: var(--mpc-colors-color-palette-10);
+    --mpc-colors-color-palette-contrast: #ffffff;
+}
+
 /* fumadocs-ui の色を chlorophyll の colorPalette (RaceAssist は umi) に合わせる (トークンは tokens.css で定義される) */
 /* 本文色は MineAuth と同じくパレットの step12 を使う (chlorophyll の colorPalette.fg は step11 を混ぜた明るい色のため使わない) */
 /* 背景・補足テキスト・枠線などは MineAuth のドキュメント (mineauth.plugin.morino.party) と同じ見た目になるよう、パレットの段階を直接参照する */
