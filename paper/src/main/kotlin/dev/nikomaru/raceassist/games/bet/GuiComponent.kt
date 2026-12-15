@@ -18,8 +18,8 @@
 package dev.nikomaru.raceassist.games.bet
 
 import com.github.stefvanschie.inventoryframework.gui.GuiItem
-import dev.nikomaru.raceassist.utils.lang.Lang
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.translation.GlobalTranslator
 import org.bukkit.Material
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.ItemMeta
@@ -36,7 +36,7 @@ object GuiComponent {
     fun deny(locale: Locale): ItemStack {
         val deny = ItemStack(Material.RED_WOOL)
         val denyMeta: ItemMeta = deny.itemMeta
-        denyMeta.displayName(Lang.getComponent("gui-cancel", locale))
+        denyMeta.displayName(GlobalTranslator.render(Component.translatable("raceassist.gui-cancel"), locale))
         deny.itemMeta = denyMeta
         return deny
     }
@@ -44,7 +44,7 @@ object GuiComponent {
     fun reset(locale: Locale): ItemStack {
         val reset = ItemStack(Material.WHITE_WOOL)
         val resetMeta: ItemMeta = reset.itemMeta
-        resetMeta.displayName(Lang.getComponent("gui-reset", locale))
+        resetMeta.displayName(GlobalTranslator.render(Component.translatable("raceassist.gui-reset"), locale))
         reset.itemMeta = resetMeta
         return reset
     }

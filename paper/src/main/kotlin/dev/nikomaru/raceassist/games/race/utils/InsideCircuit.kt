@@ -16,11 +16,11 @@
  */
 package dev.nikomaru.raceassist.games.race.utils
 
+import net.kyori.adventure.text.Component
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.api.core.manager.PlaceManager
 import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
 import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.utils.Utils.canSetInsideCircuit
 import dev.nikomaru.raceassist.utils.Utils.circuitPlaceId
 import org.bukkit.Bukkit
@@ -36,7 +36,7 @@ object InsideCircuit : KoinComponent {
     fun insideCircuit(player: Player, placeId: IdentifiablePlaceId, x: Int, z: Int) {
         insidePolygonMap.putIfAbsent(placeId, Polygon())
         insidePolygonMap[placeId]!!.addPoint(x, z)
-        player.sendActionBar(Lang.getComponent("to-click-next-point", player.locale(), x, z))
+        player.sendActionBar(Component.translatable("raceassist.to-click-next-point", Component.text(x.toString()), Component.text(z.toString())))
         canSetInsideCircuit.remove(player.uniqueId)
         Bukkit.getScheduler().runTaskLater(plugin, Runnable {
             canSetInsideCircuit[player.uniqueId] = true

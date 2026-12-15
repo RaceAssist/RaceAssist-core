@@ -17,6 +17,7 @@
 
 package dev.nikomaru.raceassist.api.core.manager
 
+import net.kyori.adventure.text.Component
 import com.github.shynixn.mccoroutine.bukkit.launch
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.api.VaultAPI
@@ -28,7 +29,6 @@ import dev.nikomaru.raceassist.data.plugin.BetConfig
 import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
 import dev.nikomaru.raceassist.event.LogDataType
 import dev.nikomaru.raceassist.event.bet.BetEvent
-import dev.nikomaru.raceassist.utils.lang.Lang
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -254,13 +254,7 @@ class BetManager(val raceId: IdentifiableRaceId) : KoinComponent {
 
         val onlinePlayer = player.player
         onlinePlayer?.sendMessage(
-            Lang.getComponent(
-                "bet-complete-message-player",
-                onlinePlayer.locale(),
-                uniqueId.toString(),
-                jockey.name.toString(),
-                price
-            )
+            Component.translatable("raceassist.bet-complete-message-player", Component.text(uniqueId.toString()), Component.text(jockey.name.toString()), Component.text(price.toString()))
         )
 
         withdrawFromPlayer(player, price.toDouble(), uniqueId)

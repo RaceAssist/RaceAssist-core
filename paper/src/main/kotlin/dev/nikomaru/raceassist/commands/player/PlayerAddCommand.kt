@@ -17,11 +17,11 @@
 
 package dev.nikomaru.raceassist.commands.player
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import dev.nikomaru.raceassist.utils.Utils.locale
@@ -43,23 +43,22 @@ class PlayerAddCommand {
         val raceManager = RaceAssist.api.getRaceManager(raceId)
         if (raceManager?.senderHasControlPermission(sender) != true) return
 
-        val locale = sender.locale()
 
         val jockey: OfflinePlayer =
             Bukkit.getOfflinePlayerIfCached(playerName)
-                ?: return sender.sendMessage(Lang.getComponent("player-add-not-exist", locale))
+                ?: return sender.sendMessage(Component.translatable("raceassist.player-add-not-exist"))
 
 
         if (raceManager.getJockeys().contains(jockey)) {
-            sender.sendMessage(Lang.getComponent("already-exist-this-user", locale))
+            sender.sendMessage(Component.translatable("raceassist.already-exist-this-user"))
             return
         }
         if (raceManager.getJockeys().size > 7) {
-            sender.sendMessage(Lang.getComponent("max-player-is-eight", locale))
+            sender.sendMessage(Component.translatable("raceassist.max-player-is-eight"))
             return
         }
         raceManager.addJockey(jockey)
-        sender.sendMessage(Lang.getComponent("player-add-to-race-group", locale, jockey.name.toString(), raceId))
+        sender.sendMessage(Component.translatable("raceassist.player-add-to-race-group", Component.text(jockey.name.toString()), Component.text(raceId.toString())))
 
     }
 }

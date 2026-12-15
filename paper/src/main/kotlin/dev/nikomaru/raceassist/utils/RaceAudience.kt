@@ -19,12 +19,13 @@ package dev.nikomaru.raceassist.utils
 
 import com.github.shynixn.mccoroutine.bukkit.launch
 import dev.nikomaru.raceassist.RaceAssist
-import dev.nikomaru.raceassist.utils.lang.Lang
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.Component.text
 import net.kyori.adventure.title.Title
 import net.kyori.adventure.title.Title.title
+import net.kyori.adventure.translation.GlobalTranslator
 import org.bukkit.Bukkit
 import org.bukkit.OfflinePlayer
 import org.koin.core.component.KoinComponent
@@ -36,14 +37,15 @@ class RaceAudience : KoinComponent {
 
     private val audience: HashSet<UUID> = HashSet()
 
-    fun showTitleI18n(key: String, vararg args: String) {
+    /** Shows [message] as a title, rendered in each audience member's locale. */
+    fun showTitle(message: Component) {
         plugin.launch {
             audience.map {
                 async {
                     val offlinePlayer = Bukkit.getOfflinePlayer(it)
                     if (offlinePlayer.isOnline) {
                         val player = offlinePlayer.player!!
-                        player.showTitle(title(Lang.getComponent(key, player.locale(), *args), text(" ")))
+                        player.showTitle(title(GlobalTranslator.render(message, player.locale()), text(" ")))
                     }
                 }
             }.awaitAll()
@@ -64,14 +66,14 @@ class RaceAudience : KoinComponent {
         }
     }
 
-    fun sendMessageI18n(key: String, vararg args: Any) {
+    fun sendMessage(message: Component) {
         plugin.launch {
             audience.map {
                 async {
                     val offlinePlayer = Bukkit.getOfflinePlayer(it)
                     if (offlinePlayer.isOnline) {
                         val player = offlinePlayer.player!!
-                        player.sendMessage(Lang.getComponent(key, player.locale(), *args))
+                        player.sendMessage(message)
                     }
                 }
             }.awaitAll()

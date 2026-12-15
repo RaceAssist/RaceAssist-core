@@ -17,13 +17,13 @@
 
 package dev.nikomaru.raceassist.commands.place
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.api.core.manager.PlaceManager
-import dev.nikomaru.raceassist.utils.lang.Lang
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
 import dev.nikomaru.raceassist.utils.Utils.canSetCentral
@@ -51,7 +51,7 @@ class PlaceCentralCommand {
         ) return
         canSetCentral[sender.uniqueId] = true
         centralPlaceId[sender.uniqueId] = placeId
-        sender.sendMessage(Lang.getComponent("to-set-central-point", sender.locale()))
+        sender.sendMessage(Component.translatable("raceassist.to-set-central-point"))
 
     }
 }

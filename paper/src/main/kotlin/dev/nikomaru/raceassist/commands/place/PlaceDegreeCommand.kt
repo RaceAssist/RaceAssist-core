@@ -17,12 +17,12 @@
 
 package dev.nikomaru.raceassist.commands.place
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.api.core.manager.PlaceManager
-import dev.nikomaru.raceassist.utils.lang.Lang.sendI18nRichMessage
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
 import dev.nikomaru.raceassist.utils.Utils.getRaceDegree
@@ -44,12 +44,10 @@ class PlaceDegreeCommand {
 
         if (RaceAssist.api.getPlaceManager(placeId)?.senderHasControlPermission(sender) != true) return
         val placeManager = RaceAssist.api.getPlaceManager(placeId) as PlaceManager.PlainPlaceManager?
-            ?: return sender.sendI18nRichMessage("no-exist-place")
-        val centralXPoint = placeManager.getCentralPointX() ?: return sender.sendI18nRichMessage(
-            "no-exist-central-point"
-        )
+            ?: return sender.sendMessage(Component.translatable("raceassist.no-exist-place"))
+        val centralXPoint = placeManager.getCentralPointX() ?: return sender.sendMessage(Component.translatable("raceassist.no-exist-central-point"))
         val centralYPoint =
-            placeManager.getCentralPointY() ?: return sender.sendI18nRichMessage("no-exist-central-point")
+            placeManager.getCentralPointY() ?: return sender.sendMessage(Component.translatable("raceassist.no-exist-central-point"))
         val reverse = placeManager.getReverse()
         val nowX = sender.location.blockX
         val nowY = sender.location.blockZ
@@ -81,7 +79,7 @@ class PlaceDegreeCommand {
                 0
             }
         }
-        sender.sendI18nRichMessage("to-set-degree", degree)
+        sender.sendMessage(Component.translatable("raceassist.to-set-degree", Component.text(degree.toString())))
         placeManager.setGoalDegree(degree)
 
     }
