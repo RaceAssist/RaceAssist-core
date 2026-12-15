@@ -10,7 +10,7 @@ description: 必要環境と、RaceAssist をサーバーに導入する手順
 | サーバー | Paper 26.x | `paper-plugin.yml` の `api-version` は `26.2` です |
 | Java | 25 | Paper 26.x の要件です |
 | [Vault](https://github.com/MilkBowl/Vault) | 1.7 系 | 賭けと払い戻しに使います。Vault に対応した経済プラグインも必要です |
-| [MineAuth](https://github.com/morinoparty/MineAuth) | 1.0.3 | 任意。導入すると [HTTP API](/docs/developer/http-api) が有効になります。RaceAssist は MineAuth 1.0.3 の API でビルドしています |
+| [MineAuth](https://github.com/morinoparty/MineAuth) | 1.0.3 | 任意。導入すると [HTTP API](/developer/http-api) が有効になります。RaceAssist は MineAuth 1.0.3 の API でビルドしています |
 
 Vault と MineAuth はどちらも任意の依存関係として宣言しているため、なくても RaceAssist は起動します。
 ただし、経済プラグインがない状態では賭けと払い戻しが動きません。
@@ -33,7 +33,7 @@ RaceAssist は `plugins/RaceAssist` に次のファイルとフォルダを作�
 
 | パス | 内容 |
 |------|------|
-| `config.json` | プラグインの設定。詳しくは [設定](/docs/administrator/configuration) を参照してください |
+| `config.json` | プラグインの設定。詳しくは [設定](/administrator/configuration) を参照してください |
 | `RaceAssist.db` | 賭けの記録 (SQLite)。`config.json` で MySQL を指定した場合は作成しません |
 | `PlaceData/<競技場ID>.json` | 競技場 (コース) の設定 |
 | `RaceData/<レースID>.json` | レースの設定と賭けの設定 |
@@ -53,5 +53,5 @@ RaceAssist は `plugins/RaceAssist` に次のファイルとフォルダを作�
 
 ## 次のステップ
 
-- [基本の考え方](/docs/introduction/concepts) で用語を確認します。
-- [レースを開催する](/docs/administrator/workflow) の手順に沿って、競技場とレースを作成します。
+- [基本の考え方](/introduction/concepts) で用語を確認します。
+- [レースを開催する](/administrator/workflow) の手順に沿って、競技場とレースを作成します。

@@ -51,12 +51,15 @@ jar には RaceAssist 自身のモジュール、cloud (コマンドフレーム
 ## ドキュメント
 
 このドキュメントは `docs/` にある [Fumadocs](https://fumadocs.dev/) のサイトです。
+[TanStack Start](https://tanstack.com/start) の上で動かし、[Vite+](https://viteplus.dev/) (`vp`) で開発サーバーの起動、ビルド、フォーマット、リントを行います。
 
 ```bash
 cd docs
 pnpm install
-pnpm dev     # http://localhost:3000/docs で確認
-pnpm build   # 静的サイトを docs/out に出力
+pnpm dev        # http://localhost:3000/ で確認
+pnpm build      # 静的サイトを docs/out に出力
+pnpm check      # フォーマットとリント (vp check --fix)
+pnpm typecheck  # 型チェック
 ```
 
 ページは `docs/content/docs` の MDX ファイルです。
