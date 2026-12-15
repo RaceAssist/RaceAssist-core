@@ -4,7 +4,7 @@ description: 競技場の作成からレースの開始、払い戻しまでの�
 ---
 
 このページでは、競技場を作成してレースを開催し、賭けを払い戻すまでの流れを説明します。
-コマンドの一覧は [コマンド](/docs/administrator/commands) を参照してください。
+コマンドの一覧は [コマンド](/administrator/commands) を参照してください。
 以下の例では、競技場 ID を `tokyo-1`、レース ID を `derby-1` とします。
 
 ```mermaid
@@ -110,7 +110,7 @@ flowchart LR
    ```
 
 3. プレイヤーは `/ra bet open derby-1` で賭けの GUI を開き、騎手ごとに単位数を選んで決定します。
-   MineAuth を導入していれば、Web からも [HTTP API](/docs/developer/http-api) で賭けられます。
+   MineAuth を導入していれば、Web からも [HTTP API](/developer/http-api) で賭けられます。
 
 4. レースを開始する前に、受付を締め切ります。レースを開始しても受付は自動では止まりません。
 

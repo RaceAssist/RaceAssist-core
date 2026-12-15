@@ -43,7 +43,7 @@ gh attestation verify <jar-file> --owner morinoparty
 | `api` | 他プラグイン向けの公開 API |
 | `common` | 共通コード・モデル |
 | `paper` | Paper プラグイン実装（コマンド、リスナー、GUI、MineAuth ハンドラ） |
-| `docs` | Fumadocs / Next.js ドキュメントサイト |
+| `docs` | Fumadocs / TanStack Start ドキュメントサイト |
 
 ## 技術スタック
 
