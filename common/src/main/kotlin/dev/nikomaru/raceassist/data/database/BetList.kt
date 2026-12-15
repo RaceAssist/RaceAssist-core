@@ -17,8 +17,8 @@
 
 package dev.nikomaru.raceassist.data.database
 
-import org.jetbrains.exposed.sql.Table
-import org.jetbrains.exposed.sql.javatime.datetime
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.javatime.datetime
 
 object BetList : Table() {
     val rowUniqueId = varchar("rowNum", 40)
