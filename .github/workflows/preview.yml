@@ -29,7 +29,7 @@ jobs:
       commit_sha: ${{ steps.vars.outputs.commit_sha }}
       docs: ${{ steps.changes.outputs.docs }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # docs/ の差分を取るため、マージコミットの親 (ベースブランチ) も取得する
           fetch-depth: 2
@@ -65,15 +65,15 @@ jobs:
     env:
       COMMIT_SHORT_SHA: ${{ needs.setup.outputs.commit_sha }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: 'temurin'
           java-version: '25'
 
       # Gradle caching through setup-gradle
-      - uses: gradle/actions/setup-gradle@8379f6a1328ee0e06e2bb424dadb7b159856a326 # v4.4.0
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           # Key that encrypts the saved configuration cache (without it the configuration cache is not saved)
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
@@ -92,7 +92,7 @@ jobs:
 
       - name: Publish test results
         id: publish-test-results
-        uses: mikepenz/action-junit-report@e08919a3b1fb83a78393dfb775a9c37f17d8eea6 # v6.0.1
+        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6.7.1
         if: success() || failure()
         with:
           report_paths: './**/build/test-results/test/TEST-*.xml'
@@ -107,12 +107,12 @@ jobs:
 
       # Sign with GitHub Attestations
       - name: Attest JAR artifacts
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: './gradle-artifacts/jars/*.jar'
 
       - name: Upload Gradle artifacts
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: gradle-artifacts
           path: ./gradle-artifacts
@@ -127,22 +127,22 @@ jobs:
     env:
       COMMIT_SHORT_SHA: ${{ needs.setup.outputs.commit_sha }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: 'temurin'
           java-version: '25'
 
       # Gradle キャッシュの設定（Dokka 生成用）
-      - uses: gradle/actions/setup-gradle@8379f6a1328ee0e06e2bb424dadb7b159856a326 # v4.4.0
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
           cache-read-only: ${{ github.ref != 'refs/heads/master' }}
 
       # Vite+ (vp)、Node (docs/.node-version)、pnpm (docs/package.json の packageManager) をまとめて入れ、
       # lockfile を固定したまま docs の依存を install する。vp のバージョンは docs/pnpm-workspace.yaml の catalog から決まる
-      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
         with:
           working-directory: docs
           node-version-file: .node-version # working-directory からの相対パス
@@ -164,7 +164,7 @@ jobs:
         run: pnpm run build
 
       - name: Upload docs artifacts
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: docs-artifacts
           path: ./docs/out
@@ -186,11 +186,25 @@ jobs:
     steps:
       # gradle-artifacts と (docs/ を変更した PR では) docs-artifacts を ./artifacts/<name> に取得する
       - name: Download artifacts
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: ./artifacts
 
+      # rclone の最新リリースを入れる (apt の 1.60 は R2 への転送で NotImplemented が多発する)。
+      # 取得したバイナリは actions のキャッシュに保存され、アクション自体の更新は Dependabot が行う
+      - uses: AnimMouse/setup-rclone@26ef2133e09fd383329a1d4c1fbe6a71db1976c9 # v1.12.0
+
+      # aws s3 cp はファイルごとの処理が遅いため rclone で送る。
+      # rclone は単一プロセスで接続を再利用しながら高い並列数で転送し、5 秒ごとに進捗をログに出す
       - name: Upload to S3
+        env:
+          RCLONE_CONFIG_S3_TYPE: s3
+          RCLONE_CONFIG_S3_PROVIDER: Cloudflare
+          RCLONE_CONFIG_S3_ACCESS_KEY_ID: ${{ env.AWS_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_S3_SECRET_ACCESS_KEY: ${{ env.AWS_SECRET_ACCESS_KEY }}
+          RCLONE_CONFIG_S3_REGION: ${{ env.AWS_REGION }}
+          RCLONE_CONFIG_S3_ENDPOINT: ${{ env.S3_ENDPOINT }}
+          RCLONE_CONFIG_S3_NO_CHECK_BUCKET: "true"
         run: |
           # Stop when a secret is empty instead of uploading to a wrong key or posting broken URLs
           for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_REGION S3_ENDPOINT S3_UPLOAD_BUCKET S3_PUBLIC_URL; do
@@ -200,26 +214,65 @@ jobs:
             fi
           done
 
-          PREFIX="${PROJECT_NAME}/${COMMIT_SHORT_SHA}"
-          aws s3 cp ./artifacts/gradle-artifacts/jars "s3://${S3_UPLOAD_BUCKET}/${PREFIX}/jars" \
-            --endpoint-url "${S3_ENDPOINT}" --only-show-errors --recursive
-
-          DOCS=./artifacts/docs-artifacts
-          if [ -d "$DOCS" ]; then
-            # 公開ドメインはディレクトリの URL から index.html を解決しないため、docs の各ページの index.html は
-            # 末尾スラッシュのキー (<PREFIX>/docs/administrator/commands/) に置く。Dokka は index.html を明示してリンクするのでそのまま送る
-            find "$DOCS" -path "$DOCS/dokka" -prune -o -name index.html -print | while read -r page; do
-              relative="${page#"$DOCS"/}"
-              aws s3api put-object --bucket "$S3_UPLOAD_BUCKET" --key "${PREFIX}/docs/${relative%index.html}" \
-                --body "$page" --content-type "text/html; charset=utf-8" --endpoint-url "$S3_ENDPOINT" > /dev/null
-              rm "$page"
-            done
-            aws s3 cp "$DOCS" "s3://${S3_UPLOAD_BUCKET}/${PREFIX}/docs" \
-              --endpoint-url "${S3_ENDPOINT}" --only-show-errors --recursive
+          mkdir -p ./upload
+          cp -r ./artifacts/gradle-artifacts/jars ./upload/
+          if [ -d ./artifacts/docs-artifacts ]; then
+            mkdir -p ./upload/docs
+            mv ./artifacts/docs-artifacts/* ./upload/docs/
           else
             echo "No docs (docs/ is not changed in this pull request)"
           fi
-          echo "S3 upload completed"
+
+          # xargs から起動する sh でも参照できるよう export する
+          export PREFIX="${PROJECT_NAME}/${COMMIT_SHORT_SHA}"
+
+          # 公開ドメインはディレクトリの URL から index.html を自動で解決しない。
+          # docs のページへのリンクは末尾スラッシュ (<PREFIX>/docs/administrator/commands/) なので、各ページの index.html は
+          # 末尾スラッシュのキーにだけ置き、index.html のキーには置かない (1 ページ 1 オブジェクトにする)。
+          # Dokka のページは index.html を明示してリンクするので、ファイル名のまま rclone で送る
+          slash_keys=0
+          slash_bytes=0
+          if [ -d ./upload/docs ]; then
+            find ./upload/docs -path ./upload/docs/dokka -prune -o -name index.html -print0 > page-indexes
+            xargs -0 -r -P 16 -I {} sh -c '
+                relative="${1#./upload/docs/}"
+                aws s3api put-object \
+                  --bucket "$S3_UPLOAD_BUCKET" \
+                  --key "$PREFIX/docs/${relative%index.html}" \
+                  --body "$1" \
+                  --content-type "text/html; charset=utf-8" \
+                  --endpoint-url "$S3_ENDPOINT" > /dev/null
+              ' _ {} < page-indexes
+            slash_keys=$(tr -cd '\0' < page-indexes | wc -c)
+            slash_bytes=$(xargs -0 -r cat < page-indexes | wc -c)
+            # 末尾スラッシュのキーで送ったので、rclone では送らない
+            xargs -0 -r rm < page-indexes
+          fi
+
+          # JAR と docs をまとめて 1 プロセスで送る。
+          # プレフィックスはコミットごとに新しいので、送り先の確認 (--no-check-dest) と
+          # アップロード後の HEAD による検証 (--s3-no-head) を省き、1 ファイル 1 リクエストにする
+          rclone copy ./upload "s3:${S3_UPLOAD_BUCKET}/${PREFIX}" \
+            --no-check-dest --s3-no-head \
+            --transfers=32 --stats=5s --stats-one-line -v
+
+          # アップロードした量をジョブのサマリーに残す (コスト確認用)
+          size_of() { find "$1" -type f -printf '%s\n' | awk '{ s += $1 } END { print s + 0 }'; }
+          files=$(find ./upload -type f | wc -l)
+          bytes=$(( $(size_of ./upload) + slash_bytes ))
+          {
+            echo "### S3 upload"
+            echo ""
+            echo "| Directory | Files | Bytes |"
+            echo "|---|---:|---:|"
+            for dir in ./upload/*/; do
+              echo "| $(basename "$dir") | $(find "$dir" -type f | wc -l) | $(size_of "$dir") |"
+            done
+            echo "| docs pages (directory keys) | $slash_keys | $slash_bytes |"
+            echo "| **Total objects** | **$((files + slash_keys))** | **$bytes** |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "S3 upload completed: $((files + slash_keys)) objects"
 
   # Pull request comment
   comment:
@@ -230,10 +283,10 @@ jobs:
     env:
       COMMIT_SHORT_SHA: ${{ needs.setup.outputs.commit_sha }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Download JAR artifacts for comment generation
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: gradle-artifacts
           path: ./artifacts/gradle-artifacts
