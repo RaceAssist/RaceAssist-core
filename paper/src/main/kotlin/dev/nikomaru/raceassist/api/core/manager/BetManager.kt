@@ -21,26 +21,39 @@ import net.kyori.adventure.text.Component
 import com.github.shynixn.mccoroutine.bukkit.launch
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.api.VaultAPI
-import dev.nikomaru.raceassist.api.core.manager.RaceManager.Companion.raceConfig
 import dev.nikomaru.raceassist.data.database.BetList
 import dev.nikomaru.raceassist.data.files.RaceUtils.getRaceConfig
-import dev.nikomaru.raceassist.data.files.RaceUtils.save
+import dev.nikomaru.raceassist.data.files.RaceUtils.updateRaceConfig
 import dev.nikomaru.raceassist.data.plugin.BetConfig
 import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
 import dev.nikomaru.raceassist.event.LogDataType
 import dev.nikomaru.raceassist.event.bet.BetEvent
+import dev.nikomaru.raceassist.utils.coroutines.minecraft
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import net.milkbowl.vault.economy.Economy
+import net.milkbowl.vault.economy.EconomyResponse
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.bukkit.Bukkit
 import org.bukkit.OfflinePlayer
 import org.jetbrains.exposed.v1.jdbc.insert
-import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import org.jetbrains.exposed.v1.jdbc.transactions.experimental.newSuspendedTransaction
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.time.LocalDateTime
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
+import net.kyori.adventure.text.minimessage.translation.Argument
+
+/**
+ * Lets one caller at a time place bets, settle a payout or refund (from claiming the rows until the money has moved), or
+ * delete a race, so no bet is paid twice and no pool is paid out while another settlement is using it. Not reentrant.
+ */
+internal val betListMutex = Mutex()
 
 class BetManager(val raceId: IdentifiableRaceId) : KoinComponent {
     val plugin: RaceAssist by inject()
@@ -58,7 +71,7 @@ class BetManager(val raceId: IdentifiableRaceId) : KoinComponent {
     }
 
     private val config: BetConfig
-        get() = betConfig[key]!!
+        get() = betConfig[key] ?: error("Race $key was deleted")
 
 
     /**
@@ -128,57 +141,55 @@ class BetManager(val raceId: IdentifiableRaceId) : KoinComponent {
     }
 
     /**
-     * レースの預金残高をすべて引き出します。
+     * レースの預金残高をすべてオーナーに支払います。サーバースレッドで呼び出してください。
      */
 
     fun withdrawAll() {
-        val eco = VaultAPI.getEconomy()
         val amount = config.money
-        val owner = raceConfig[raceId]!!.owner
-        val beforePlayer = eco.getBalance(owner)
-        runBlocking {
-            eco.depositPlayer(owner, amount)
+        if (amount <= 0.0) {
+            // Double payouts can leave the pool a rounding error below zero, which the economy would refuse to deposit
+            update { it.copy(money = 0.0) }
+            return
         }
-        update { it.copy(money = 0.0) }
-        val afterPlayer = eco.getBalance(owner)
-        plugin.logger.info("transactionId : ${UUID.randomUUID()}, owner : ${owner.name}, raceId: ${raceId}, beforePlayer : $beforePlayer, afterPlayer : $afterPlayer, beforeRecord : $amount, afterRecord : 0.0")
+        depositToPlayer(RaceAssist.api.getRaceManager(raceId)!!.getOwner(), amount, UUID.randomUUID())
     }
 
     /**
-     * プレイヤーからお金を引き、レースの預金残高に加算します。
+     * プレイヤーからお金を引き、レースの預金残高に加算します。サーバースレッドで呼び出してください。
      * @param player プレイヤー
      * @param amount 引き出す金額
-     *
+     * @return 引き出せた場合 true。失敗した場合、預金残高は変わりません
      */
-    fun withdrawFromPlayer(player: OfflinePlayer, amount: Double, uniqueId: UUID) {
-        val eco = VaultAPI.getEconomy()
-        val beforePlayer = eco.getBalance(player)
-        val beforeRecord = config.money
-        runBlocking {
-            VaultAPI.getEconomy().withdrawPlayer(player, amount)
-            update { it.copy(money = it.money + amount) }
-        }
-        val afterPlayer = eco.getBalance(player)
-        val afterRecord = config.money
-        plugin.logger.info("transactionId : $uniqueId, player : ${player.name}, raceId: ${raceId}, beforePlayer : $beforePlayer, afterPlayer : $afterPlayer, beforeRecord : $beforeRecord, afterRecord : $afterRecord")
-    }
+    fun withdrawFromPlayer(player: OfflinePlayer, amount: Double, uniqueId: UUID): Boolean =
+        transfer(player, amount, uniqueId) { it.withdrawPlayer(player, amount) }
 
     /**
-     * レースの預金残高からお金を引き、プレイヤーに加算します。
+     * レースの預金残高からお金を引き、プレイヤーに加算します。サーバースレッドで呼び出してください。
      * @param player プレイヤー
-     * @param amount 引き出す金額
+     * @param amount 支払う金額
+     * @return 支払えた場合 true。失敗した場合、預金残高は変わりません
      */
-    fun depositToPlayer(player: OfflinePlayer, amount: Double, uniqueId: UUID) {
+    fun depositToPlayer(player: OfflinePlayer, amount: Double, uniqueId: UUID): Boolean =
+        transfer(player, -amount, uniqueId) { it.depositPlayer(player, amount) }
+
+    /**
+     * Moves money between [player] and the pool, changing the pool by [poolChange] only when the economy accepts.
+     * A failure is logged as severe with the player's UUID and the amount, so staff can settle it by hand.
+     */
+    private fun transfer(player: OfflinePlayer, poolChange: Double, uniqueId: UUID, move: (Economy) -> EconomyResponse): Boolean {
         val eco = VaultAPI.getEconomy()
-        val beforePlayer = eco.getBalance(player)
+        // The balances are only logged; reading them must not throw around the move, so a throw always means no money moved
+        val beforePlayer = runCatching { eco.getBalance(player) }.getOrNull()
         val beforeRecord = config.money
-        runBlocking {
-            VaultAPI.getEconomy().depositPlayer(player, amount)
-            update { it.copy(money = it.money - amount) }
+        // Success is the response's type alone: a provider may refuse with a null message
+        val error = runCatching { move(eco) }.fold({ if (it.transactionSuccess()) null else it.errorMessage ?: "${it.type}" }, { it.toString() })
+        if (error != null) {
+            plugin.logger.severe("transactionId : $uniqueId FAILED, player : ${player.name} (${player.uniqueId}), raceId: ${raceId}, poolChange : $poolChange, error : $error")
+            return false
         }
-        val afterPlayer = eco.getBalance(player)
-        val afterRecord = config.money
-        plugin.logger.info("transactionId : $uniqueId, player : ${player.name}, raceId: ${raceId}, beforePlayer : $beforePlayer, afterPlayer : $afterPlayer, beforeRecord : $beforeRecord, afterRecord : $afterRecord")
+        update { it.copy(money = it.money + poolChange) }
+        plugin.logger.info("transactionId : $uniqueId, player : ${player.name}, raceId: ${raceId}, beforePlayer : $beforePlayer, afterPlayer : ${runCatching { eco.getBalance(player) }.getOrNull()}, beforeRecord : $beforeRecord, afterRecord : ${config.money}")
+        return true
     }
 
     /**
@@ -188,80 +199,80 @@ class BetManager(val raceId: IdentifiableRaceId) : KoinComponent {
      * Nothing is placed unless all of them hold: betting is open, every unit count is 0 or more and at least one is
      * above 0, every jockey rides in this race, and the player can pay the total.
      *
-     * Call it on the server thread: the balance check and the withdrawals must not interleave with another bet.
+     * Callable from any thread. Placements on every race run one at a time, and the open check and the withdrawal run
+     * together on the server thread, so betting cannot close in between. The rows are written in one transaction; if
+     * that fails, the money is given back and the exception is rethrown.
+     *
+     * Never call it through runBlocking on the server thread: another placement or payout may hold the lock it waits for
+     * while that one waits for the server thread, which freezes the server.
      *
      * @param player the player who pays
      * @param units bet units per jockey UUID; jockeys with 0 units are skipped
      * @return the placed bets, or the reason nothing was placed
      */
-    fun placeBets(player: OfflinePlayer, units: Map<UUID, Int>): PlaceBetsResult {
+    suspend fun placeBets(player: OfflinePlayer, units: Map<UUID, Int>): PlaceBetsResult = betListMutex.withLock {
+        // Checked again with the withdrawal; checked here first so a closed race reports that before any bet error
         if (!getAvailable()) return PlaceBetsResult.Closed
         if (units.values.any { it < 0 }) return PlaceBetsResult.InvalidUnits
 
-        // Read from the race file rather than through a RaceManager, whose constructor reloads the shared race cache
-        // and could drop a staff edit whose save is still pending
-        val jockeys = runBlocking { getRaceConfig(raceId) }.jockeys.associateBy { it.uniqueId }
+        // The cached jockeys, as RaceManager.getJockeys() returns them; on IO because a race's first RaceManager reads its file
+        val raceManager = withContext(Dispatchers.IO) { RaceAssist.api.getRaceManager(raceId) } ?: error("Race $key was deleted")
+        val jockeys = raceManager.getJockeys().associateBy { it.uniqueId }
         units.keys.firstOrNull { it !in jockeys }?.let { return PlaceBetsResult.UnknownJockey(it) }
 
         val bets = units.filterValues { it > 0 }
         if (bets.isEmpty()) return PlaceBetsResult.NoBets
 
+        val betUnit = getBetUnit()
         // Sum as Long: a large unit count must not wrap around and slip past the balance check
-        val total = bets.values.sumOf { it.toLong() } * getBetUnit()
+        val total = bets.values.sumOf { it.toLong() } * betUnit
         // BetList stores each amount as an Int
         if (total > Int.MAX_VALUE) return PlaceBetsResult.InvalidUnits
-        if (VaultAPI.getEconomy().getBalance(player) < total) return PlaceBetsResult.NoMoney
 
-        val placed = transaction {
-            bets.mapNotNull { (jockeyId, count) ->
-                val (error, betId, price) = pushBet(player, jockeys.getValue(jockeyId), count)
-                // Checked above; it can only fail if the economy changed the balance in between
-                if (error != null) null else PlacedBet(betId!!, jockeys.getValue(jockeyId), price)
+        val placed = bets.map { (jockeyId, count) -> PlacedBet(UUID.randomUUID(), jockeys.getValue(jockeyId), count * betUnit) }
+        val transactionId = UUID.randomUUID()
+        // Once the money is taken, a cancelled caller must still write the rows or give the money back
+        withContext(NonCancellable) {
+            val refused = withContext(Dispatchers.minecraft) {
+                when {
+                    !getAvailable() -> PlaceBetsResult.Closed
+                    VaultAPI.getEconomy().getBalance(player) < total -> PlaceBetsResult.NoMoney
+                    !withdrawFromPlayer(player, total.toDouble(), transactionId) -> PlaceBetsResult.NoMoney
+                    else -> null
+                }
             }
-        }
-        return PlaceBetsResult.Placed(placed)
-    }
-
-    /**
-     * Places a single bet. It checks only the balance and that betting is open; [placeBets] checks every rule.
-     * @return the error, the bet's row id and the amount paid
-     */
-    fun pushBet(player: OfflinePlayer, jockey: OfflinePlayer, multiple: Int): Triple<BetError?, UUID?, Int> {
-        val uniqueId = UUID.randomUUID()
-        val price = multiple * getBetUnit()
-        val eco = VaultAPI.getEconomy()
-
-        if (eco.getBalance(player) < price) {
-            player.player?.sendMessage("no money")
-            return Triple(BetError.NO_MONEY, null, 0)
-        }
-        if (!getAvailable()) {
-            player.player?.sendMessage("not available")
-            return Triple(BetError.NOT_AVAILABLE, null, 0)
-        }
-
-
-        transaction {
-            BetList.insert { bet ->
-                bet[raceId] = this@BetManager.raceId.raceId
-                bet[playerUniqueId] = player.uniqueId.toString()
-                bet[jockeyUniqueId] = jockey.uniqueId.toString()
-                bet[betting] = price
-                bet[timeStamp] = LocalDateTime.now()
-                bet[rowUniqueId] = uniqueId.toString()
+            if (refused != null) return@withContext refused
+            try {
+                newSuspendedTransaction(Dispatchers.IO) {
+                    placed.forEach { placedBet ->
+                        BetList.insert { bet ->
+                            bet[raceId] = this@BetManager.raceId.raceId
+                            bet[playerUniqueId] = player.uniqueId.toString()
+                            bet[jockeyUniqueId] = placedBet.jockey.uniqueId.toString()
+                            bet[betting] = placedBet.amount
+                            bet[timeStamp] = LocalDateTime.now()
+                            bet[rowUniqueId] = placedBet.id.toString()
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.minecraft) { depositToPlayer(player, total.toDouble(), transactionId) }
+                throw e
             }
+            placed.forEach { placedBet ->
+                player.player?.sendTranslated(
+                    "raceassist.bet.placed",
+                    Argument.string("bet_id", placedBet.id.toString()),
+                    Argument.string("jockey", placedBet.jockey.name.toString()),
+                    Argument.numeric("amount", placedBet.amount),
+                )
+                // BetEvent is asynchronous, and Paper refuses to fire one on the server thread
+                Bukkit.getScheduler().runTaskAsynchronously(plugin, Runnable {
+                    BetEvent(LogDataType.BET, raceId, player, placedBet.jockey, placedBet.amount).callEvent()
+                })
+            }
+            PlaceBetsResult.Placed(placed)
         }
-
-        val onlinePlayer = player.player
-        onlinePlayer?.sendMessage(
-            Component.translatable("raceassist.bet-complete-message-player", Component.text(uniqueId.toString()), Component.text(jockey.name.toString()), Component.text(price.toString()))
-        )
-
-        withdrawFromPlayer(player, price.toDouble(), uniqueId)
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, Runnable {
-            BetEvent(LogDataType.BET, raceId, player, jockey, price).callEvent()
-        })
-        return Triple(null, uniqueId, price)
     }
 
     /**
@@ -278,11 +289,9 @@ class BetManager(val raceId: IdentifiableRaceId) : KoinComponent {
 
     private fun save() {
         plugin.launch {
-            withContext(Dispatchers.IO) {
-                // The cache is read at write time, so the newest config is written; nothing is written when the
-                // race was deleted in the meantime
-                getRaceConfig(raceId).copy(betConfig = betConfig[key] ?: return@withContext).save()
-            }
+            // The cache is read at write time, so the newest config is written; nothing is written when the race was
+            // deleted in the meantime. Only the bet config is replaced: RaceManager owns the rest of the file.
+            updateRaceConfig(raceId) { file -> betConfig[key]?.let { file.copy(betConfig = it) } }
         }
     }
 

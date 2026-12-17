@@ -27,23 +27,27 @@ import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.api.core.PlaceType
 import dev.nikomaru.raceassist.data.files.RaceUtils
 import dev.nikomaru.raceassist.games.race.PlainRaceJudgement
-import dev.nikomaru.raceassist.games.race.PlaneVectorRaceJudgement
 import dev.nikomaru.raceassist.games.race.RaceJudgement
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
-import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
+import dev.nikomaru.raceassist.utils.Utils.stop
 import kotlinx.coroutines.delay
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
+import net.kyori.adventure.text.minimessage.translation.Argument as MessageArgument
 import org.bukkit.command.CommandSender
+import java.util.concurrent.ConcurrentHashMap
 
 @Command("ra|raceassist race")
 class RaceStartCommand {
 
     companion object {
-        val stopPayment = hashSetOf<IdentifiableRaceId>()
+        // Race ids from start until the payout step ends; refuses a second start of the same race.
+        val running: MutableSet<String> = ConcurrentHashMap.newKeySet()
+        val stopPayment: MutableSet<String> = ConcurrentHashMap.newKeySet()
     }
 
     @Command("stopPayment <operateRaceId>")
-    @CommandDescription("払い戻しを停止するコマンド")
+    @CommandDescription("raceassist.command.race.stop_payment.description")
     suspend fun stopPayment(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId,
@@ -51,14 +55,18 @@ class RaceStartCommand {
         val raceManager = RaceAssist.api.getRaceManager(raceId)
         if (raceManager?.senderHasControlPermission(sender) != true) return
 
-        stopPayment.add(raceId)
-        sender.sendRichMessage("<color:green> 払い戻しを停止しました </color>")
+        if (raceId.raceId !in running) {
+            sender.sendTranslated("raceassist.command.race.stop_payment.not_running")
+            return
+        }
+        stopPayment.add(raceId.raceId)
+        sender.sendTranslated("raceassist.race.payout.stopped")
 
     }
 
     @Permission("raceassist.commands.race.start")
     @Command("start <operateRaceId>")
-    @CommandDescription("レースを開始するコマンド")
+    @CommandDescription("raceassist.command.race.start.description")
     suspend fun start(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId,
@@ -66,58 +74,73 @@ class RaceStartCommand {
         val raceManager = RaceAssist.api.getRaceManager(raceId)
         if (raceManager?.senderHasControlPermission(sender) != true) return
 
-        val raceJudgement: RaceJudgement = when (RaceUtils.getPlaceType(raceManager.getPlaceId())) {
-            PlaceType.PLAIN -> PlainRaceJudgement(raceId, sender)
-            PlaceType.PLANE_VECTOR -> PlaneVectorRaceJudgement(raceId, sender)
-            else -> {
-                sender.sendRichMessage("<color:red> このコースはサポートされていません </color>")
+        val key = raceId.raceId
+        if (!running.add(key)) {
+            sender.sendTranslated("raceassist.command.race.start.already_running")
+            return
+        }
+        // Drop flags left by stop/stopPayment commands issued while this race was not running.
+        stop.remove(key)
+        stopPayment.remove(key)
+        try {
+            val raceJudgement: RaceJudgement = when (RaceUtils.getPlaceType(raceManager.getPlaceId())) {
+                PlaceType.PLAIN -> PlainRaceJudgement(raceId, sender)
+                else -> {
+                    sender.sendTranslated("raceassist.command.race.start.unsupported_place")
+                    return
+                }
+            }
+
+            raceJudgement.initSetting().onSuccess {
+                sender.sendTranslated("raceassist.command.race.start.init_done")
+            }.onFailure {
+                sender.sendTranslated("raceassist.command.race.start.init_failed")
                 return
             }
-        }
+            raceJudgement.raceSetting().onSuccess {
+                sender.sendTranslated("raceassist.command.race.start.race_setting_done")
+            }.onFailure {
+                sender.sendTranslated("raceassist.command.race.start.race_setting_failed")
+                return
+            }
+            raceJudgement.placeSetting().onSuccess {
+                sender.sendTranslated("raceassist.command.race.start.place_setting_done")
+            }.onFailure {
+                sender.sendTranslated("raceassist.command.race.start.place_setting_failed")
+                return
+            }
+            raceJudgement.audienceSetting()
+            sender.sendTranslated("raceassist.command.race.start.audience_setting_done")
 
-        raceJudgement.initSetting().onSuccess {
-            sender.sendRichMessage("<color:green> 初期設定が完了しました </color>")
-        }.onFailure {
-            sender.sendRichMessage("<color:red> 初期設定中にエラーが発生しました </color>")
-            return
-        }
-        raceJudgement.raceSetting().onSuccess {
-            sender.sendRichMessage("<color:green> レース設定が完了しました </color>")
-        }.onFailure {
-            sender.sendRichMessage("<color:red> レース設定中にエラーが発生しました </color>")
-            return
-        }
-        raceJudgement.placeSetting().onSuccess {
-            sender.sendRichMessage("<color:green> コース設定が完了しました </color>")
-        }.onFailure {
-            sender.sendRichMessage("<color:red> コース設定中にエラーが発生しました </color>")
-            return
-        }
-        raceJudgement.audienceSetting()
-        sender.sendRichMessage("<color:green> 観客設定が完了しました </color>")
+            raceJudgement.start()
+            while (!raceJudgement.finished) {
+                raceJudgement.calculate()
+                raceJudgement.display()
+            }
 
-        raceJudgement.start()
-        while (!raceJudgement.finished) {
-            raceJudgement.calculate()
-            raceJudgement.display()
-        }
-
-        raceJudgement.finish()
-        if (!raceJudgement.suspend) {
-            sender.sendRichMessage("<color:green> レースが終了しました </color>")
+            raceJudgement.finish()
+            if (raceJudgement.suspend) return
+            sender.sendTranslated("raceassist.race.finish")
+            if (raceJudgement.finishJockeys.isEmpty()) {
+                sender.sendTranslated("raceassist.command.race.start.no_finishers")
+                return
+            }
             repeat(3) {
-                sender.sendRichMessage("<color:green> ${(4 - it) * 10}秒後に払い戻しが実行されます </color>")
-                sender.sendRichMessage("<color:green> 支払いを停止するには/ra race stopPayment $raceId を実行してください </color>")
+                sender.sendTranslated("raceassist.race.payout.countdown", MessageArgument.numeric("seconds", (3 - it) * 10))
+                sender.sendTranslated("raceassist.race.payout.stop_hint", MessageArgument.string("race_id", raceId.toString()))
                 delay(10000)
             }
-            if (stopPayment.contains(raceId)) {
-                sender.sendRichMessage("<color:green> 払い戻しを停止しました </color>")
-                sender.sendRichMessage("<color:green> 手動で実行する場合は /ra ber pay $raceId <指定した騎手> を実行してください </color>")
-                stopPayment.remove(raceId)
+            // A stop sent after the race ended, during the countdown, also cancels the payout
+            if (key in stopPayment || key in stop) {
+                sender.sendTranslated("raceassist.race.payout.stopped")
+                sender.sendTranslated("raceassist.race.payout.manual_hint", MessageArgument.string("race_id", raceId.toString()))
                 return
             }
             raceJudgement.payDividend()
+        } finally {
+            running.remove(key)
+            stop.remove(key)
+            stopPayment.remove(key)
         }
     }
 }
-

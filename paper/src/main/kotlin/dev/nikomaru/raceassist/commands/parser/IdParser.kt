@@ -30,6 +30,7 @@ import org.incendo.cloud.parser.ArgumentParseResult
 import org.incendo.cloud.parser.ArgumentParser
 import org.incendo.cloud.parser.ParserDescriptor
 import org.incendo.cloud.suggestion.BlockingSuggestionProvider
+import org.incendo.cloud.suggestion.Suggestion
 
 /**
  * Reads one word as a race or place id.
@@ -39,38 +40,38 @@ import org.incendo.cloud.suggestion.BlockingSuggestionProvider
  */
 class IdParser<T : Any>(
     private val wrap: (String) -> T,
-    private val suggestions: (CommandSender) -> List<String>,
-) : ArgumentParser<CommandSender, T>, BlockingSuggestionProvider.Strings<CommandSender> {
+    private val suggest: (CommandSender) -> List<Suggestion>,
+) : ArgumentParser<CommandSender, T>, BlockingSuggestionProvider<CommandSender> {
 
     override fun parse(
         commandContext: CommandContext<CommandSender>,
         commandInput: CommandInput
     ): ArgumentParseResult<T> = ArgumentParseResult.success(wrap(commandInput.readString()))
 
-    override fun stringSuggestions(
+    override fun suggestions(
         commandContext: CommandContext<CommandSender>,
         input: CommandInput
-    ): Iterable<String> = suggestions(commandContext.sender())
+    ): Iterable<Suggestion> = suggest(commandContext.sender())
 
     companion object {
         /** Registers a parser for every id type used as a command parameter. Call before parsing commands. */
         fun register(manager: CommandManager<CommandSender>) {
             val registry = manager.parserRegistry()
             registry.registerParser(
-                ParserDescriptor.of(IdParser(::RaceId) { CommandSuggestions.raceIds() }, RaceId::class.java)
+                ParserDescriptor.of(IdParser(::RaceId) { CommandSuggestions.races(it) }, RaceId::class.java)
             )
             registry.registerParser(
                 ParserDescriptor.of(
-                    IdParser(::OperateRaceId) { CommandSuggestions.operateRaceIds(it) },
+                    IdParser(::OperateRaceId) { CommandSuggestions.races(it, operableOnly = true) },
                     OperateRaceId::class.java
                 )
             )
             registry.registerParser(
-                ParserDescriptor.of(IdParser(::PlaceId) { CommandSuggestions.placeIds() }, PlaceId::class.java)
+                ParserDescriptor.of(IdParser(::PlaceId) { CommandSuggestions.places(it) }, PlaceId::class.java)
             )
             registry.registerParser(
                 ParserDescriptor.of(
-                    IdParser<IdentifiablePlaceId>(::PlaceId) { CommandSuggestions.placeIds() },
+                    IdParser<IdentifiablePlaceId>(::PlaceId) { CommandSuggestions.places(it) },
                     IdentifiablePlaceId::class.java
                 )
             )

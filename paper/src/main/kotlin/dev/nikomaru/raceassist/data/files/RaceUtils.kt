@@ -29,130 +29,124 @@ import dev.nikomaru.raceassist.utils.files.Config
 import dev.nikomaru.raceassist.utils.Utils
 import io.ktor.client.request.*
 import io.ktor.http.*
+import io.ktor.http.content.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.encodeToJsonElement
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
-import java.util.*
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 object RaceUtils : KoinComponent {
     private val plugin: RaceAssist by inject()
 
+    // Race file writes are read-modify-writes; one lock per race keeps two of them from interleaving
+    private val raceLocks = ConcurrentHashMap<String, Mutex>()
 
-    fun existsRace(raceId: IdentifiableRaceId): Boolean {
-        val file = plugin.dataFolder.resolve("RaceData").resolve("${raceId.raceId}.json")
-        return file.exists()
+    private fun raceLock(raceId: IdentifiableRaceId) = raceLocks.computeIfAbsent(raceId.raceId) { Mutex() }
+
+    private fun raceFile(raceId: IdentifiableRaceId) =
+        plugin.dataFolder.resolve("RaceData").resolve("${raceId.raceId}.json")
+
+    private fun placeFile(placeId: IdentifiablePlaceId) =
+        plugin.dataFolder.resolve("PlaceData").resolve("${placeId.placeId}.json")
+
+    fun existsRace(raceId: IdentifiableRaceId): Boolean = raceFile(raceId).exists()
+
+    fun existsPlace(placeId: IdentifiablePlaceId): Boolean = placeFile(placeId).exists()
+
+    /**
+     * Changes a race file: under the race's lock it reads the file, applies [change] and atomically replaces the file.
+     * Race files are written only here and in [createRaceConfig].
+     * @param change returns the config to write, or null to write nothing
+     */
+    suspend fun updateRaceConfig(raceId: IdentifiableRaceId, change: (RaceConfig) -> RaceConfig?) {
+        val file = raceFile(raceId)
+        val text = raceLock(raceId).withLock {
+            withContext(Dispatchers.IO) {
+                // A save queued before a delete must not bring the race back
+                if (!file.exists()) return@withContext null
+                val updated = change(json.decodeFromString<RaceConfig>(file.readText())) ?: return@withContext null
+                json.encodeToString(updated).also { file.writeAtomically(it) }
+            }
+        } ?: return
+        postRecord("race/${raceId.raceId}", text)
     }
 
-    fun existsPlace(placeId: IdentifiablePlaceId): Boolean {
-        val file = plugin.dataFolder.resolve("PlaceData").resolve("${placeId.placeId}.json")
-        return file.exists()
+    /**
+     * Writes the file of a new race.
+     * @return false if a race with that id already exists
+     */
+    suspend fun createRaceConfig(config: RaceConfig): Boolean {
+        val file = raceFile(config.raceId)
+        val text = raceLock(config.raceId).withLock {
+            withContext(Dispatchers.IO) {
+                if (file.exists()) return@withContext null
+                json.encodeToString(config).also { file.writeAtomically(it) }
+            }
+        } ?: return false
+        postRecord("race/${config.raceId.raceId}", text)
+        return true
     }
 
-    suspend fun RaceConfig.save() {
-        val data = this
-        val raceId = data.raceId
-        val file = plugin.dataFolder.resolve("RaceData").resolve("${raceId.raceId}.json")
-        val json = json.encodeToJsonElement(this)
-        val string = json.toString()
-        withContext(Dispatchers.IO) {
-            file.createNewFile()
-            file.writeText(string)
-        }
-        Config.config.webAPI?.recordUrl?.forEach {
-            var editUrl = it.url
-            if (editUrl.last() != '/') {
-                editUrl += "/"
-            }
-            editUrl += "race/$raceId"
-
-            Utils.client.post(editUrl) {
-                contentType(ContentType.Application.Json)
-                setBody(data)
-                headers {
-                    val token = Base64.getEncoder().encodeToString("${it.name}:${it.password}".toByteArray())
-                    append("Authorization", "Basic $token")
-                }
-            }
+    /**
+     * Deletes a race file under the race's lock, so no save in flight writes it again.
+     */
+    suspend fun deleteRaceConfig(raceId: IdentifiableRaceId) {
+        raceLock(raceId).withLock {
+            withContext(Dispatchers.IO) { raceFile(raceId).delete() }
         }
     }
 
     suspend fun PlaceConfig.PlainPlaceConfig.save() {
-        val data = this
-        val placeId = data.placeId
-        val file = plugin.dataFolder.resolve("PlaceData").resolve("${placeId.placeId}.json")
-        val json = json.encodeToJsonElement(this)
-        val string = json.toString()
-        withContext(Dispatchers.IO) {
-            file.createNewFile()
-            file.writeText(string)
-        }
-        Config.config.webAPI?.recordUrl?.forEach {
-            var editUrl = it.url
-            if (editUrl.last() != '/') {
-                editUrl += "/"
-            }
-            editUrl += "place/${placeId.placeId}"
+        val text = json.encodeToString(this)
+        withContext(Dispatchers.IO) { placeFile(placeId).writeAtomically(text) }
+        postRecord("place/${placeId.placeId}", text)
+    }
 
-            Utils.client.post(editUrl) {
-                contentType(ContentType.Application.Json)
-                setBody(data)
-                headers {
-                    val token = Base64.getEncoder().encodeToString("${it.name}:${it.password}".toByteArray())
-                    append("Authorization", "Basic $token")
-                }
-            }
+    // A crash mid-write leaves the old file intact instead of half-written JSON
+    private fun File.writeAtomically(text: String) {
+        parentFile.mkdirs()
+        // Not Files.createTempFile: its owner-only permissions would replace the file's
+        val temp = toPath().resolveSibling("$name.${UUID.randomUUID()}.tmp")
+        try {
+            Files.writeString(temp, text)
+            Files.move(temp, toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            Files.deleteIfExists(temp)
         }
     }
 
-    suspend fun PlaceConfig.PlaneVectorPlaceConfig.save() {
-        val data = this
-        val placeId = data.placeId
-        val file = plugin.dataFolder.resolve("PlaceData").resolve("${placeId}.json")
-        val json = json.encodeToJsonElement(this)
-        val string = json.toString()
-        withContext(Dispatchers.IO) {
-            file.createNewFile()
-            file.writeText(string)
-        }
+    // The file is already saved, so a failed POST is only logged
+    private suspend fun postRecord(path: String, body: String) {
         Config.config.webAPI?.recordUrl?.forEach {
-            var editUrl = it.url
-            if (editUrl.last() != '/') {
-                editUrl += "/"
-            }
-            editUrl += "place/$placeId.placeId"
-
-            Utils.client.post(editUrl) {
-                contentType(ContentType.Application.Json)
-                setBody(data)
-                headers {
-                    val token = Base64.getEncoder().encodeToString("${it.name}:${it.password}".toByteArray())
-                    append("Authorization", "Basic $token")
+            try {
+                Utils.client.post(it.url.trimEnd('/') + "/" + path) {
+                    setBody(TextContent(body, ContentType.Application.Json))
+                    basicAuth(it.name, it.password)
                 }
+            } catch (e: Exception) {
+                plugin.logger.warning("Failed to post $path to ${it.url}: ${e.message}")
             }
         }
     }
 
     suspend fun getRaceConfig(raceId: IdentifiableRaceId) = withContext(Dispatchers.IO) {
-        val file = plugin.dataFolder.resolve("RaceData").resolve("${raceId.raceId}.json")
-        return@withContext json.decodeFromString<RaceConfig>(file.readText())
+        json.decodeFromString<RaceConfig>(raceFile(raceId).readText())
     }
 
     suspend fun getPlainPlaceConfig(placeId: IdentifiablePlaceId) = withContext(Dispatchers.IO) {
-        val file = plugin.dataFolder.resolve("PlaceData").resolve("${placeId.placeId}.json")
-        return@withContext json.decodeFromString<PlaceConfig.PlainPlaceConfig>(file.readText())
-    }
-
-    suspend fun getPlaneVectorPlaceConfig(placeId: IdentifiablePlaceId) = withContext(Dispatchers.IO) {
-        val file = plugin.dataFolder.resolve("PlaceData").resolve("${placeId.placeId}.json")
-        return@withContext json.decodeFromString<PlaceConfig.PlaneVectorPlaceConfig>(file.readText())
+        json.decodeFromString<PlaceConfig.PlainPlaceConfig>(placeFile(placeId).readText())
     }
 
     suspend fun getPlaceConfig(placeId: IdentifiablePlaceId) = withContext(Dispatchers.IO) {
-        val file = plugin.dataFolder.resolve("PlaceData").resolve("${placeId.placeId}.json")
-        return@withContext json.decodeFromString<PlaceConfig>(file.readText())
+        json.decodeFromString<PlaceConfig>(placeFile(placeId).readText())
     }
 
     /**
@@ -166,17 +160,12 @@ object RaceUtils : KoinComponent {
     }
 
     fun getPlaceType(placeId: IdentifiablePlaceId) = runBlocking(Dispatchers.IO) {
-        val file = plugin.dataFolder.resolve("PlaceData").resolve("${placeId.placeId}.json")
-        val json = json.decodeFromString<PlaceConfig>(file.readText())
-        when (json.placeType) {
+        val file = placeFile(placeId)
+        if (!file.exists()) return@runBlocking null
+        when (json.decodeFromString<PlaceConfig>(file.readText()).placeType) {
             PlaceType.PLAIN -> PlaceType.PLAIN
             PlaceType.PLANE_VECTOR -> PlaceType.PLANE_VECTOR
             else -> null
         }
-
     }
 }
-
-
-
-

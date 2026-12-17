@@ -20,6 +20,7 @@ package dev.nikomaru.raceassist.commands.place
 import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
 import org.incendo.cloud.annotations.Regex
 import dev.nikomaru.raceassist.RaceAssist
@@ -27,25 +28,28 @@ import dev.nikomaru.raceassist.data.value.CommonId
 import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
+import net.kyori.adventure.text.minimessage.translation.Argument as MessageArgument
 
 @Command("ra|raceassist place")
 class PlaceCreateCommand {
 
-    @Permission("raceassist.commands.place.reverse")
+    @Permission("raceassist.commands.place.create")
     @Command("create <placeId>")
-    suspend fun reverse(
+    @CommandDescription("raceassist.command.place.create.description")
+    suspend fun create(
         sender: CommandSender,
         @Argument(value = "placeId") @Regex(value = CommonId.ID_REGEX) placeId: IdentifiablePlaceId
     ) {
         if (sender !is Player) {
-            sender.sendMessage(Component.translatable("raceassist.only-player-can-do-this"))
+            sender.sendTranslated("raceassist.error.player_only")
             return
         }
 
         RaceAssist.api.getDataManager().createPlace(placeId, sender)
 
 
-        sender.sendMessage(Component.translatable("raceassist.place-created", Component.text(placeId.toString())))
+        sender.sendTranslated("raceassist.command.place.create.success", MessageArgument.string("place_id", placeId.toString()))
 
     }
 }

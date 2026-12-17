@@ -20,6 +20,7 @@ package dev.nikomaru.raceassist.commands.place
 import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
@@ -27,12 +28,14 @@ import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
 import dev.nikomaru.raceassist.utils.Utils.locale
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
 
 @Command("ra|raceassist place")
 @Permission("raceassist.commands.place.staff")
 
 class PlaceStaffCommand {
     @Command("staff add <operatePlaceId> <playerName>")
+    @CommandDescription("raceassist.command.place.staff.add.description")
     fun addStaff(
         sender: CommandSender,
         @Argument(value = "operatePlaceId", suggestions = SuggestionId.OPERATE_PLACE_ID) placeId: IdentifiablePlaceId,
@@ -42,17 +45,18 @@ class PlaceStaffCommand {
         if (RaceAssist.api.getPlaceManager(placeId)?.senderHasControlPermission(sender) != true) return
 
         val target = Bukkit.getOfflinePlayerIfCached(playerName)
-            ?: return sender.sendMessage(Component.translatable("raceassist.player-add-not-exist"))
+            ?: return sender.sendTranslated("raceassist.error.player_not_found")
 
         if (RaceAssist.api.getPlaceManager(placeId)?.addStaff(target) == true) {
-            sender.sendMessage(Component.translatable("raceassist.add-staff"))
+            sender.sendTranslated("raceassist.staff.added")
         } else {
-            sender.sendMessage(Component.translatable("raceassist.already-added-staff"))
+            sender.sendTranslated("raceassist.staff.already_added")
         }
 
     }
 
     @Command("staff remove <operatePlaceId> <playerName>")
+    @CommandDescription("raceassist.command.place.staff.remove.description")
     fun removeStaff(
         sender: CommandSender,
         @Argument(value = "operatePlaceId", suggestions = SuggestionId.OPERATE_PLACE_ID) placeId: IdentifiablePlaceId,
@@ -61,20 +65,21 @@ class PlaceStaffCommand {
         if (RaceAssist.api.getPlaceManager(placeId)?.senderHasControlPermission(sender) != true) return
 
         val target = Bukkit.getOfflinePlayerIfCached(playerName)
-            ?: return sender.sendMessage(Component.translatable("raceassist.player-add-not-exist"))
+            ?: return sender.sendTranslated("raceassist.error.player_not_found")
         if (RaceAssist.api.getPlaceManager(placeId)?.getOwner() == target) {
-            return sender.sendMessage(Component.translatable("raceassist.cant-remove-yourself-staff"))
+            return sender.sendTranslated("raceassist.staff.cannot_remove_owner")
         }
 
         if (RaceAssist.api.getPlaceManager(placeId)?.removeStaff(target) == true) {
-            sender.sendMessage(Component.translatable("raceassist.delete-staff"))
+            sender.sendTranslated("raceassist.staff.removed")
         } else {
-            sender.sendMessage(Component.translatable("raceassist.not-find-staff"))
+            sender.sendTranslated("raceassist.staff.not_found")
         }
 
     }
 
     @Command("staff list <operatePlaceId>")
+    @CommandDescription("raceassist.command.place.staff.list.description")
     fun listStaff(
         sender: CommandSender,
         @Argument(value = "operatePlaceId", suggestions = SuggestionId.OPERATE_PLACE_ID) placeId: IdentifiablePlaceId

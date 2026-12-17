@@ -27,15 +27,12 @@ import java.io.File
 object Config : KoinComponent {
     val plugin: RaceAssist by inject()
     lateinit var config: ConfigData
-    private const val VERSION: String = "2.0.0"
+    // Bump when ConfigData gains a field, so existing files are rewritten with its default
+    private const val VERSION: String = "2.1.0"
 
     @ExperimentalSerializationApi
     fun load() {
-        val file = plugin.dataFolder.resolve("config.json")
-
-        createConfig(file)
-
-        config = json.decodeFromString(file.readText())
+        config = readConfig(plugin.dataFolder.resolve("config.json"))
     }
 
     @OptIn(ExperimentalSerializationApi::class)
@@ -44,29 +41,27 @@ object Config : KoinComponent {
     }
 
     @ExperimentalSerializationApi
-    private fun createConfig(file: File) {
-        if (!file.parentFile.exists()) {
-            file.parentFile.mkdirs()
-        }
-
-        val discordWebHook = DiscordWebHook(arrayListOf(), arrayListOf(), arrayListOf(), arrayListOf(), arrayListOf())
-        val recordHorse = RecordHorse(13.5, 3.8)
-        val webAPI = WebAPI(arrayListOf(), null)
-        val configData =
-            ConfigData(VERSION, 40, 200, discordWebHook, recordHorse, webAPI, 600000, null)
-
-        val string = json.encodeToString(configData)
-
+    private fun readConfig(file: File): ConfigData {
         if (!file.exists()) {
-            file.createNewFile()
-            println(file.name + "を作成しました。")
-            file.writeText(string)
-        } else {
-            val verNode = json.decodeFromString<ConfigData>(file.readText()).version
-            if (verNode != VERSION) {
-                file.writeText(string)
-            }
+            file.parentFile.mkdirs()
+            val discordWebHook = DiscordWebHook(arrayListOf(), arrayListOf(), arrayListOf(), arrayListOf(), arrayListOf())
+            val recordHorse = RecordHorse(13.5, 3.8)
+            val webAPI = WebAPI(arrayListOf(), null)
+            val configData = ConfigData(VERSION, 40, 200, discordWebHook, recordHorse, webAPI, 600000, null)
+            file.writeText(json.encodeToString(configData))
+            plugin.logger.info("Created ${file.name}")
+            return configData
         }
+        val configData = try {
+            json.decodeFromString<ConfigData>(file.readText())
+        } catch (e: Exception) {
+            // Never replace a file the admin can still fix: it holds the MySQL, webhook and web API settings
+            plugin.logger.severe("Could not read ${file.name}; fix or remove it: ${e.message}")
+            throw e
+        }
+        if (configData.version == VERSION) return configData
+        // Keep the admin's settings; fields added since then are written with their defaults
+        return configData.copy(version = VERSION).also { file.writeText(json.encodeToString(it)) }
     }
 
 }
@@ -76,6 +71,6 @@ private val json = Json {
     isLenient = true
     prettyPrint = true
     ignoreUnknownKeys = true
+    // Write defaulted fields too, so admins can see and edit them
+    encodeDefaults = true
 }
-
-

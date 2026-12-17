@@ -21,34 +21,43 @@ import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.*
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.games.bet.BetUtils
+import dev.nikomaru.raceassist.commands.race.RaceStartCommand
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import dev.nikomaru.raceassist.utils.Utils.locale
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
+import net.kyori.adventure.text.minimessage.translation.Argument as MessageArgument
 
 @Command("ra|raceassist bet")
 class BetPayCommand {
 
     @Permission("raceassist.commands.bet.return.jockey")
     @Command("pay <operateRaceId> <playerName>")
-    @CommandDescription("払い戻し用のコマンド")
+    @CommandDescription("raceassist.command.bet.pay.description")
     suspend fun returnJockey(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId,
         @Argument(value = "playerName", suggestions = SuggestionId.PLAYER_NAME) playerName: String
     ) {
         val locale = sender.locale()
-        val jockey = Bukkit.getOfflinePlayerIfCached(playerName)
-            ?: return sender.sendMessage(Component.translatable("raceassist.player-add-not-exist"))
         val raceManager = RaceAssist.api.getRaceManager(raceId)
-            ?: return sender.sendMessage(Component.translatable("raceassist.no-exist-this-raceid-race", Component.text(raceId.toString())))
+            ?: return sender.sendTranslated("raceassist.error.race_not_found", MessageArgument.string("race_id", raceId.toString()))
+        if (!raceManager.senderHasControlPermission(sender)) return
+        // A running race pays out by itself; stopPayment then waiting for the countdown hands the payout over
+        if (raceId.raceId in RaceStartCommand.running) {
+            sender.sendTranslated("raceassist.command.bet.pay.race_running", MessageArgument.string("race_id", raceId.toString()))
+            return
+        }
+        val jockey = Bukkit.getOfflinePlayerIfCached(playerName)
+            ?: return sender.sendTranslated("raceassist.error.player_not_found")
         if (!raceManager.getJockeys().contains(jockey)) {
-            sender.sendMessage(Component.translatable("raceassist.player-not-jockey", Component.text(jockey.name.toString())))
+            sender.sendTranslated("raceassist.error.not_jockey", MessageArgument.string("player", jockey.name.toString()))
             return
         }
         if (!BetUtils.playerCanPay(raceId, BetUtils.getBetSum(raceId), sender)) return
-        BetUtils.payDividend(jockey, raceId, sender, locale)
-        sender.sendMessage(Component.translatable("raceassist.finish-pay"))
+        // Unpaid money was already reported, so the completion line would be wrong
+        if (BetUtils.payDividend(jockey, raceId, sender, locale)) sender.sendTranslated("raceassist.command.bet.pay.success")
     }
 }

@@ -29,12 +29,15 @@ import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Horse
 import org.bukkit.entity.Player
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
+import net.kyori.adventure.text.minimessage.translation.Argument as MessageArgument
 
 @Command("ra|raceassist race horse")
 @Permission("raceassist.commands.race.horse")
 class RaceHorseCommand {
 
     @Command("add <operateRaceId>")
+    @CommandDescription("raceassist.command.race.horse.add.description")
     suspend fun addHorse(
         sender: CommandSender,
         @Argument(value = "operateRaceId") raceId: OperateRaceId
@@ -42,38 +45,48 @@ class RaceHorseCommand {
         val raceManager = RaceAssist.api.getRaceManager(raceId)
         if (raceManager?.senderHasControlPermission(sender) != true) return
         if (sender !is Player) {
-            sender.sendMessage("Only the player can do this.")
+            sender.sendTranslated("raceassist.error.player_only")
             return
         }
         val horse = sender.getTargetEntity(10)
         if (horse == null) {
-            sender.sendMessage("There is no entity within 10 blocks.")
+            sender.sendTranslated("raceassist.command.race.horse.add.no_entity")
             return
         } else if (horse !is Horse) {
-            sender.sendMessage("The entity is not a player.")
+            sender.sendTranslated("raceassist.command.race.horse.add.not_horse")
             return
         }
-        val owner = horse.owner ?: return sender.sendMessage("The horse is not owned.")
+        val owner = horse.owner ?: return sender.sendTranslated("raceassist.command.race.horse.add.no_owner")
 
         raceManager.setHorse(owner.uniqueId, horse.uniqueId)
-        sender.sendRichMessage("<color:green> $raceId に ${owner.name} の馬を追加しました。")
+        sender.sendTranslated(
+            "raceassist.command.race.horse.add.success",
+            MessageArgument.string("race_id", raceId.toString()),
+            MessageArgument.string("player", owner.name.toString()),
+        )
     }
 
     @Command("remove <operateRaceId> <playerName>")
+    @CommandDescription("raceassist.command.race.horse.remove.description")
     suspend fun removeHorse(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId,
         @Argument(value = "playerName", suggestions = SuggestionId.PLAYER_NAME) playerName: String
     ) {
         val player = Bukkit.getOfflinePlayerIfCached(playerName)
-            ?: return sender.sendMessage(Component.translatable("raceassist.player-add-not-exist"))
+            ?: return sender.sendTranslated("raceassist.error.player_not_found")
         val raceManager = RaceAssist.api.getRaceManager(raceId)
         if (raceManager?.senderHasControlPermission(sender) != true) return
         raceManager.removeHorse(player.uniqueId)
-        sender.sendRichMessage("<color:green> $raceId から ${player.name} の馬を削除しました。")
+        sender.sendTranslated(
+            "raceassist.command.race.horse.remove.success",
+            MessageArgument.string("race_id", raceId.toString()),
+            MessageArgument.string("player", player.name.toString()),
+        )
     }
 
     @Command("list <operateRaceId>")
+    @CommandDescription("raceassist.command.race.horse.list.description")
     suspend fun listHorse(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId
@@ -82,21 +95,27 @@ class RaceHorseCommand {
         if (raceManager?.senderHasControlPermission(sender) != true) return
         val horses = raceManager.getHorse()
         if (horses.isEmpty()) {
-            sender.sendRichMessage("<color:red> $raceId に馬が登録されていません。")
+            sender.sendTranslated("raceassist.command.race.horse.list.empty", MessageArgument.string("race_id", raceId.toString()))
             return
         }
-        sender.sendRichMessage("<color:green> $raceId の馬一覧")
+        sender.sendTranslated("raceassist.command.race.horse.list.header", MessageArgument.string("race_id", raceId.toString()))
         horses.forEach { (player, horse) ->
             val livingHorse = horse.toLivingHorse()
+            val playerName = MessageArgument.string("player", player.toOfflinePlayer().name.toString())
             if (livingHorse == null) {
-                sender.sendRichMessage("<color:red> ${player.toOfflinePlayer().name} の馬は存在しません。")
+                sender.sendTranslated("raceassist.command.race.horse.list.missing", playerName)
             } else {
-                sender.sendRichMessage("<color:green> ${player.toOfflinePlayer().name} : ${livingHorse.name}")
+                sender.sendTranslated(
+                    "raceassist.command.race.horse.list.entry",
+                    playerName,
+                    MessageArgument.string("name", livingHorse.name),
+                )
             }
         }
     }
 
     @Command("delete <operateRaceId>")
+    @CommandDescription("raceassist.command.race.horse.delete.description")
     suspend fun deleteHorse(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId
@@ -104,7 +123,7 @@ class RaceHorseCommand {
         val raceManager = RaceAssist.api.getRaceManager(raceId)
         if (raceManager?.senderHasControlPermission(sender) != true) return
         raceManager.deleteHorse()
-        sender.sendRichMessage("<color:green> $raceId の馬を全て削除しました。")
+        sender.sendTranslated("raceassist.command.race.horse.delete.success", MessageArgument.string("race_id", raceId.toString()))
     }
 
 }

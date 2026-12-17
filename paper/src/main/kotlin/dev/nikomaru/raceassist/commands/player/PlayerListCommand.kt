@@ -19,10 +19,12 @@ package dev.nikomaru.raceassist.commands.player
 
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
 import org.bukkit.command.CommandSender
 
 @Command("ra|raceassist player")
@@ -30,6 +32,7 @@ class PlayerListCommand {
 
     @Permission("raceassist.commands.player.list")
     @Command("list <operateRaceId>")
+    @CommandDescription("raceassist.command.player.list.description")
     suspend fun displayPlayerList(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId
@@ -38,7 +41,7 @@ class PlayerListCommand {
         val raceManager = RaceAssist.api.getRaceManager(raceId)
         if (raceManager?.senderHasControlPermission(sender) != true) return
         if (raceManager.getJockeys().isEmpty()) {
-            sender.sendMessage("<color:red>プレイヤーはいません")
+            sender.sendTranslated("raceassist.command.player.list.empty")
         }
 
         raceManager.getJockeys().forEach {

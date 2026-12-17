@@ -20,18 +20,22 @@ package dev.nikomaru.raceassist.commands.player
 import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import dev.nikomaru.raceassist.utils.Utils.locale
 import org.bukkit.command.CommandSender
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
+import net.kyori.adventure.text.minimessage.translation.Argument as MessageArgument
 
 @Command("ra|raceassist player")
 class PlayerDeleteCommand {
 
     @Permission("raceassist.commands.player.delete")
     @Command("delete <operateRaceId>")
+    @CommandDescription("raceassist.command.player.delete.description")
     suspend fun deletePlayer(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId
@@ -43,7 +47,7 @@ class PlayerDeleteCommand {
         raceManager.getJockeys().forEach {
             raceManager.removeJockey(it)
         }
-        sender.sendMessage(Component.translatable("raceassist.to-delete-all-player-from-race-group", Component.text(raceId.toString())))
+        sender.sendTranslated("raceassist.command.player.delete.success", MessageArgument.string("race_id", raceId.toString()))
 
     }
 }

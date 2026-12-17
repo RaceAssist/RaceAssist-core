@@ -19,20 +19,20 @@ package dev.nikomaru.raceassist.api.core.manager
 
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.api.core.PlaceType
+import dev.nikomaru.raceassist.commands.race.RaceStartCommand
+import dev.nikomaru.raceassist.data.files.RaceUtils
+import dev.nikomaru.raceassist.data.files.RaceUtils.save
 import dev.nikomaru.raceassist.data.plugin.BetConfig
 import dev.nikomaru.raceassist.data.plugin.PlaceConfig
 import dev.nikomaru.raceassist.data.plugin.RaceConfig
-import dev.nikomaru.raceassist.data.utils.json
 import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
 import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.encodeToJsonElement
+import dev.nikomaru.raceassist.games.bet.BetUtils
+import kotlinx.coroutines.sync.withLock
 import org.bukkit.OfflinePlayer
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.awt.Polygon
-import java.io.*
 
 
 class DataManager : KoinComponent {
@@ -43,40 +43,26 @@ class DataManager : KoinComponent {
      * @param placeId 競技場のID
      * @param owner 競技場のオーナー
      */
-    suspend fun createPlace(placeId: IdentifiablePlaceId, owner: OfflinePlayer): Boolean = withContext(Dispatchers.IO) {
-        val file = File(File(plugin.dataFolder, "PlaceData"), "$placeId.json")
-        if (!file.parentFile.exists()) {
-            file.parentFile.mkdirs()
+    suspend fun createPlace(placeId: IdentifiablePlaceId, owner: OfflinePlayer): Boolean {
+        if (RaceUtils.existsPlace(placeId)) {
+            return false
         }
-        if (file.exists()) {
-            return@withContext false
-        }
-
-        val plainPlaceConfig =
-            PlaceConfig.PlainPlaceConfig(
-                PlaceType.PLAIN,
-                placeId,
-                placeId.placeId,
-                null,
-                null,
-                null,
-                0,
-                false,
-                Polygon(),
-                Polygon(),
-                null,
-                owner,
-                arrayListOf(owner)
-            )
-        val json = json.encodeToJsonElement(plainPlaceConfig)
-        val string = json.toString()
-
-        file.createNewFile()
-        val fw = PrintWriter(BufferedWriter(OutputStreamWriter(FileOutputStream(file), "UTF-8")))
-        fw.write(string)
-        fw.close()
-
-        return@withContext true
+        PlaceConfig.PlainPlaceConfig(
+            PlaceType.PLAIN,
+            placeId,
+            placeId.placeId,
+            null,
+            null,
+            null,
+            0,
+            false,
+            Polygon(),
+            Polygon(),
+            null,
+            owner,
+            arrayListOf(owner)
+        ).save()
+        return true
     }
 
     /**
@@ -86,47 +72,43 @@ class DataManager : KoinComponent {
      * @param owner レースのオーナー
      */
 
-    suspend fun createRace(raceId: IdentifiableRaceId, placeId: IdentifiablePlaceId, owner: OfflinePlayer): Boolean =
-        withContext(Dispatchers.IO) {
-            val file = File(File(plugin.dataFolder, "RaceData"), "$raceId.json")
-            if (!file.parentFile.exists()) {
-                file.parentFile.mkdirs()
-            }
-            if (file.exists()) {
-                return@withContext false
-            }
-
-            val betConfig = BetConfig()
-            val raceConfig = RaceConfig(
-                raceId = raceId,
-                raceName = raceId.raceId,
-                raceImageUrl = null,
-                placeId = placeId,
-                betConfig = betConfig,
-                owner = owner,
-                staff = arrayListOf(owner),
-                jockeys = arrayListOf(),
-                lap = 0,
-                replacement = hashMapOf(),
-                horse = hashMapOf()
-            )
-            val jsonString = json.encodeToJsonElement(raceConfig)
-            val string = jsonString.toString()
-
-            file.createNewFile()
-            val fw = PrintWriter(BufferedWriter(OutputStreamWriter(FileOutputStream(file), "UTF-8")))
-            fw.write(string)
-            fw.close()
-            BetManager.forget(raceId)
-
-            return@withContext true
-        }
-
-    fun deleteRace(raceId: IdentifiableRaceId) {
-        val file = File(File(plugin.dataFolder, "RaceData"), "$raceId.json")
-        if (file.exists()) {
-            file.delete()
-        }
+    suspend fun createRace(raceId: IdentifiableRaceId, placeId: IdentifiablePlaceId, owner: OfflinePlayer): Boolean {
+        val raceConfig = RaceConfig(
+            raceId = raceId,
+            raceName = raceId.raceId,
+            raceImageUrl = null,
+            placeId = placeId,
+            betConfig = BetConfig(),
+            owner = owner,
+            staff = arrayListOf(owner),
+            jockeys = arrayListOf(),
+            lap = 0,
+            replacement = hashMapOf(),
+            horse = hashMapOf()
+        )
+        if (!RaceUtils.createRaceConfig(raceConfig)) return false
+        RaceManager.forget(raceId)
         BetManager.forget(raceId)
+        return true
+    }
+
+    /**
+     * Deletes a race that is not running and holds no money.
+     *
+     * Never call it through runBlocking on the server thread: a placement or payout may hold the lock it waits for while
+     * that one waits for the server thread, which freezes the server.
+     * @param raceId the race
+     * @return false if the race is running (`/ra race start`), or if bets or pool money remain; refund or pay them out first
+     */
+    suspend fun deleteRace(raceId: IdentifiableRaceId): Boolean = betListMutex.withLock {
+        // A running race still reads its config when it finishes and pays out
+        if (raceId.raceId in RaceStartCommand.running) return false
+        // Under the bet lock, so no bet lands between the check and the delete
+        val balance = RaceAssist.api.getBetManager(raceId)?.getBalance() ?: 0.0
+        if (BetUtils.getBetSum(raceId) > 0 || balance > 0) return false
+        RaceUtils.deleteRaceConfig(raceId)
+        RaceManager.forget(raceId)
+        BetManager.forget(raceId)
+        true
     }
 }

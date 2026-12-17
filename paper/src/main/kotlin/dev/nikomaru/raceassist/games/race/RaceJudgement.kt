@@ -83,7 +83,7 @@ abstract class RaceJudgement(open val raceId: IdentifiableRaceId, open val execu
     abstract suspend fun placeSetting(): Result<Unit, PlaceSettingError>
 
     fun audienceSetting() {
-        Utils.audience[raceId]?.forEach {
+        Utils.audience[raceId.raceId]?.forEach {
             audiences.add(Bukkit.getOfflinePlayer(it))
         }
         jockeys.forEach {

@@ -17,30 +17,41 @@
 
 package dev.nikomaru.raceassist.commands.setting
 
+import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
+import dev.nikomaru.raceassist.commands.race.RaceStartCommand
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
 
 @Command("ra|raceassist setting")
 class SettingDeleteCommand {
     @Permission("raceassist.commands.setting.delete")
     @Command("delete <operateRaceId>")
+    @CommandDescription("raceassist.command.setting.delete.description")
     suspend fun delete(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId
     ) {
         if (sender !is Player) {
-            sender.sendMessage("Only the player can do this.")
+            sender.sendTranslated("raceassist.error.player_only")
             return
         }
         val raceManager = RaceAssist.api.getRaceManager(raceId)
         if (raceManager?.senderHasControlPermission(sender) != true) return
-        RaceAssist.api.getDataManager().deleteRace(raceId)
+        if (raceId.raceId in RaceStartCommand.running) {
+            sender.sendTranslated("raceassist.command.setting.delete.race_running")
+            return
+        }
+        if (!RaceAssist.api.getDataManager().deleteRace(raceId)) {
+            sender.sendTranslated("raceassist.command.setting.delete.has_bets")
+        }
 
     }
 }

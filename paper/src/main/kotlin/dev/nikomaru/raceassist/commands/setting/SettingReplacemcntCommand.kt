@@ -20,6 +20,7 @@ package dev.nikomaru.raceassist.commands.setting
 import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
@@ -27,12 +28,15 @@ import dev.nikomaru.raceassist.data.value.OperateRaceId
 import dev.nikomaru.raceassist.utils.Utils.locale
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
+import net.kyori.adventure.text.minimessage.translation.Argument as MessageArgument
 
 @Command("ra|raceassist setting")
 @Permission("raceassist.commands.setting.replacement")
 class SettingReplacemcntCommand {
 
     @Command("replacement set <operateRaceId> <playerName> <replacement>")
+    @CommandDescription("raceassist.command.setting.replacement.set.description")
     suspend fun add(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId,
@@ -42,16 +46,19 @@ class SettingReplacemcntCommand {
         val raceManager = RaceAssist.api.getRaceManager(raceId)
         if (raceManager?.senderHasControlPermission(sender) != true) return
         val player = Bukkit.getOfflinePlayerIfCached(playerName)
-            ?: return sender.sendMessage(Component.translatable("raceassist.player-add-not-exist"))
+            ?: return sender.sendTranslated("raceassist.error.player_not_found")
 
         raceManager.setReplacement(player.uniqueId, replacement)
-        sender.sendMessage(
-            Component.translatable("raceassist.command-result-replacement-set-success", Component.text(player.name.toString()), Component.text(replacement))
+        sender.sendTranslated(
+            "raceassist.command.setting.replacement.set.success",
+            MessageArgument.string("player", player.name.toString()),
+            MessageArgument.string("replacement", replacement),
         )
 
     }
 
     @Command("replacement remove <operateRaceId> <playerName>")
+    @CommandDescription("raceassist.command.setting.replacement.remove.description")
     suspend fun remove(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId,
@@ -60,13 +67,14 @@ class SettingReplacemcntCommand {
         val raceManager = RaceAssist.api.getRaceManager(raceId)
         if (raceManager?.senderHasControlPermission(sender) != true) return
         val player = Bukkit.getOfflinePlayerIfCached(playerName)
-            ?: return sender.sendMessage(Component.translatable("raceassist.player-add-not-exist"))
+            ?: return sender.sendTranslated("raceassist.error.player_not_found")
 
         raceManager.removeReplacement(player.uniqueId)
-        sender.sendMessage(Component.translatable("raceassist.command-result-replacement-remove-success"))
+        sender.sendTranslated("raceassist.command.setting.replacement.remove.success")
     }
 
     @Command("replacement delete <operateRaceId>")
+    @CommandDescription("raceassist.command.setting.replacement.delete.description")
     suspend fun delete(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId
@@ -75,11 +83,12 @@ class SettingReplacemcntCommand {
         if (raceManager?.senderHasControlPermission(sender) != true) return
 
         raceManager.deleteReplacement()
-        sender.sendMessage(Component.translatable("raceassist.command-result-delete-success"))
+        sender.sendTranslated("raceassist.command.setting.replacement.delete.success")
 
     }
 
     @Command("replacement list <operateRaceId>")
+    @CommandDescription("raceassist.command.setting.replacement.list.description")
     suspend fun list(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId
@@ -88,12 +97,14 @@ class SettingReplacemcntCommand {
         if (raceManager?.senderHasControlPermission(sender) != true) return
         val replacement = raceManager.getReplacement()
         if (replacement.isEmpty()) {
-            sender.sendMessage(Component.translatable("raceassist.command-result-replacement-list-empty"))
+            sender.sendTranslated("raceassist.command.setting.replacement.list.empty")
             return
         }
         replacement.forEach { (t, u) ->
-            sender.sendMessage(
-                Component.translatable("raceassist.command-result-replacement-list-message", Component.text(Bukkit.getOfflinePlayer(t).name.toString()), Component.text(u))
+            sender.sendTranslated(
+                "raceassist.command.setting.replacement.list.entry",
+                MessageArgument.string("player", Bukkit.getOfflinePlayer(t).name.toString()),
+                MessageArgument.string("replacement", u),
             )
         }
 

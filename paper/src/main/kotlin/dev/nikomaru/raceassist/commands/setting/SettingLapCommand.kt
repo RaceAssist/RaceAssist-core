@@ -20,6 +20,7 @@ package dev.nikomaru.raceassist.commands.setting
 import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
 import org.incendo.cloud.annotation.specifier.Range
 import dev.nikomaru.raceassist.RaceAssist
@@ -27,18 +28,20 @@ import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
 
 @Command("ra|raceassist setting")
 class SettingLapCommand {
     @Permission("raceassist.commands.setting.lap")
     @Command("lap <operateRaceId> <lap>")
+    @CommandDescription("raceassist.command.setting.lap.description")
     suspend fun setLap(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId,
         @Argument(value = "lap") @Range(min = "1", max = "100") lap: Int
     ) {
         if (sender !is Player) {
-            sender.sendMessage("Only the player can do this.")
+            sender.sendTranslated("raceassist.error.player_only")
             return
         }
 
@@ -46,11 +49,11 @@ class SettingLapCommand {
         if (raceManager?.senderHasControlPermission(sender) != true) return
 
         if (lap < 1) {
-            sender.sendMessage(Component.translatable("raceassist.to-need-enter-over-1"))
+            sender.sendTranslated("raceassist.command.setting.lap.too_small")
             return
         }
         raceManager.setLap(lap)
-        sender.sendMessage(Component.translatable("raceassist.to-set-lap"))
+        sender.sendTranslated("raceassist.command.setting.lap.success")
 
     }
 }

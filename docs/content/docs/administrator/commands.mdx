@@ -3,7 +3,7 @@ title: コマンド
 description: RaceAssist のすべてのコマンドと、実行に必要な権限
 ---
 
-コマンドは `/ra` で始まります。`/raceassist` も同じ意味で使えます (`/ra horse`、`/ra help`、`/ra place convert` を除く)。
+コマンドは `/ra` で始まります。`/raceassist` も同じ意味で使えます (`/ra horse`、`/ra help` を除く)。
 引数の表記は次のとおりです。
 
 | 表記 | 意味 |
@@ -21,6 +21,27 @@ description: RaceAssist のすべてのコマンドと、実行に必要な権�
 コンソールからの実行はこの確認を省略します。確認しないコマンドは説明に記載しています。
 :::
 
+## 入力の補完
+
+コマンドの入力中に表示する候補には、ツールチップ (候補にカーソルを合わせると表示する説明) が付きます。
+ツールチップは、実行者のクライアントの言語で表示します。
+
+| 引数 | 候補 | ツールチップ |
+|------|------|--------------|
+| `<raceId>` | レース ID | そのレースの競技場 ID とオーナー |
+| `<placeId>` | 競技場 ID | その競技場の種類とオーナー |
+| `<playerName>` | オンラインのプレイヤー | レースを指定するコマンドでは、そのレースの騎手に「このレースの騎手」と表示します |
+| `<betId>` | そのレースの賭け ID | 賭けたプレイヤー、騎手、金額 |
+
+レース ID と競技場 ID の候補には、実行者がオーナーかスタッフであるものだけを出します。コンソールにはすべて出します。
+ただし、次の引数にはすべてのレースまたは競技場を出します。
+
+- `/ra bet open`、`/ra audience join`、`/ra audience leave`、`/ra setting create` の `<raceId>`
+- `/ra setting copy` のコピー元の `<raceId>`
+- `/ra place create`、`/ra setting create`、`/ra setting placeId` の `<placeId>`
+
+賭け ID の候補は、そのレースのオーナーかスタッフ、またはコンソールにだけ出します。
+
 ## ヘルプと再読み込み
 
 | コマンド | 権限 | 説明 |
@@ -28,13 +49,18 @@ description: RaceAssist のすべてのコマンドと、実行に必要な権�
 | `/ra help [query]` | - | コマンドのヘルプを表示します |
 | `/ra reload` | `raceassist.commands.reload` | `config.json` と翻訳ファイルを再読み込みします |
 
+`/ra help` は、各コマンドの短い説明とメニューの文言を、実行者のクライアントの言語で表示します。
+説明は翻訳ファイルの `raceassist.command.<グループ>.<サブコマンド>.description` というキー (例: `raceassist.command.bet.open.description`)、メニューの文言は `raceassist.help.` で始まるキーで変更できます。
+`stopPayment` のように大文字を含むサブコマンドは、キーでは `stop_payment` のように小文字と `_` で書きます。`/ra help` と `/ra reload` のキーは `raceassist.command.help.description` と `raceassist.command.reload.description` です。
+翻訳ファイルについては [導入](/introduction/installation) の「翻訳」を参照してください。
+
 ## 競技場 (place)
 
 競技場のコマンドはプレイヤーのみ実行できます (`staff` を除く)。
 
 | コマンド | 権限 | 説明 |
 |----------|------|------|
-| `/ra place create <placeId>` | `raceassist.commands.place.reverse` | 競技場を作成します。実行者がオーナーになります。ID は `tokyo-1` のような英字-数字の形式です |
+| `/ra place create <placeId>` | `raceassist.commands.place.create` | 競技場を作成します。実行者がオーナーになります。ID は `tokyo-1` のような英字-数字の形式です |
 | `/ra place set <placeId> <in/out>` | `raceassist.commands.place.set` | 内周 (`in`) または外周 (`out`) の設定モードに入ります。外周は内周を登録したあとに設定できます |
 | `/ra place finish` | `raceassist.commands.place.finish` | 設定モードを終了し、登録した内周または外周を保存します |
 | `/ra place central <placeId>` | `raceassist.commands.place.central` | 次に左クリックしたブロックを中心点にします |
@@ -43,17 +69,14 @@ description: RaceAssist のすべてのコマンドと、実行に必要な権�
 | `/ra place staff add <placeId> <playerName>` | `raceassist.commands.place.staff` | 競技場のスタッフを追加します |
 | `/ra place staff remove <placeId> <playerName>` | `raceassist.commands.place.staff` | 競技場のスタッフを外します。オーナーは外せません |
 | `/ra place staff list <placeId>` | `raceassist.commands.place.staff` | 競技場のスタッフを一覧表示します |
-| `/ra place convert <placeId> <afterPlaceId>` | `raceassist.commands.place.convert` | 未実装です。コマンドとして登録されていないため実行できません |
-
-`/ra place create` は、ソースコード上で `raceassist.commands.place.reverse` を権限として指定しています。
 
 ## レースの設定 (setting)
 
 | コマンド | 権限 | 説明 |
 |----------|------|------|
 | `/ra setting create <raceId> <placeId>` | `raceassist.commands.setting.create` | レースを作成します。実行者がオーナーになります。プレイヤーのみ |
-| `/ra setting copy <raceId> <newRaceId>` | `raceassist.commands.setting.copy` | レースの設定を新しい ID にコピーします。騎手は空、スタッフは実行者のみ、賭けの受付は停止になります。プレイヤーのみ。コピー元のスタッフであるかは確認しません |
-| `/ra setting delete <raceId>` | `raceassist.commands.setting.delete` | レースを削除します。プレイヤーのみ |
+| `/ra setting copy <raceId> <newRaceId>` | `raceassist.commands.setting.copy` | レースの設定を新しい ID にコピーします。騎手は空、スタッフは実行者のみ、賭けの受付は停止になります。プレイヤーのみ |
+| `/ra setting delete <raceId>` | `raceassist.commands.setting.delete` | レースを削除します。進行中のレースと、賭けの記録かプールの残高が残っているレースは削除しません。プレイヤーのみ |
 | `/ra setting view <raceId>` | `raceassist.commands.setting.view` | レースと競技場、賭けの設定を表示します |
 | `/ra setting lap <raceId> <lap>` | `raceassist.commands.setting.lap` | 周回数を設定します (1〜100)。プレイヤーのみ |
 | `/ra setting placeId <raceId> <placeId>` | `raceassist.commands.setting.placeId` | レースを行う競技場を変更します |
@@ -80,9 +103,9 @@ description: RaceAssist のすべてのコマンドと、実行に必要な権�
 
 | コマンド | 権限 | 説明 |
 |----------|------|------|
-| `/ra race start <raceId>` | `raceassist.commands.race.start` | レースを開始します。正常に終わると 30 秒後に払い戻します |
-| `/ra race stop <raceId>` | `raceassist.commands.race.stop` | 進行中のレースを中断します。払い戻しは行いません |
-| `/ra race stopPayment <raceId>` | - | レース終了後の自動払い戻しを止めます。スタッフのみ実行できます |
+| `/ra race start <raceId>` | `raceassist.commands.race.start` | レースを開始します。正常に終わると 30 秒後に払い戻します。完走した騎手がいない場合は払い戻しを行わず、賭けはそのまま残ります。進行中のレースをもう一度開始することはできません |
+| `/ra race stop <raceId>` | `raceassist.commands.race.stop` | 進行中のレースを中断します。払い戻しは行いません。レースが終わって払い戻しを待っている間 (30 秒) に実行した場合は、自動払い戻しを止めます |
+| `/ra race stopPayment <raceId>` | - | レース終了後の自動払い戻しを止めます。進行中のレース (`/ra race start` を実行してから払い戻しの処理が終わるまで) にだけ実行できます。スタッフのみ実行できます |
 | `/ra race debug <raceId>` | `raceassist.commands.race.debug` | 実行者 1 人で 180 秒間、角度と周回数の判定を試します。プレイヤーのみ |
 | `/ra race horse add <raceId>` | `raceassist.commands.race.horse` | 10 ブロック以内で見ている馬を、その馬のオーナーの馬として登録します。プレイヤーのみ |
 | `/ra race horse remove <raceId> <playerName>` | `raceassist.commands.race.horse` | 騎手の馬の登録を外します |
@@ -98,11 +121,17 @@ description: RaceAssist のすべてのコマンドと、実行に必要な権�
 | `/ra bet unit <raceId> <unit>` | `raceassist.commands.bet.unit` | 1 単位の金額を設定します (1〜100000) |
 | `/ra bet rate <raceId> <rate>` | `raceassist.commands.bet.rate` | 払い戻し率 (%) を設定します (0〜100) |
 | `/ra bet list <raceId>` | `raceassist.commands.bet.list` | 賭けを一覧表示します (賭け ID、日時、プレイヤー、騎手、金額) |
-| `/ra bet pay <raceId> <playerName>` | `raceassist.commands.bet.return.jockey` | 指定した騎手を勝者として払い戻します。スタッフであるかは確認しません |
+| `/ra bet pay <raceId> <playerName>` | `raceassist.commands.bet.return.jockey` | 指定した騎手を勝者として払い戻します。進行中のレース (`/ra race start` を実行してから払い戻しの処理が終わるまで) には実行できません |
 | `/ra bet revert all <raceId>` | `raceassist.commands.bet.revert.all` | すべての賭けを返金します |
 | `/ra bet revert row <raceId> <betId>` | `raceassist.commands.bet.revert.row` | 賭け ID を指定して 1 件返金します |
-| `/ra bet revert player <raceId> <playerName>` | `raceassist.commands.bet.revert.jockey` | 指定したプレイヤーが行った賭けを返金します。指定するプレイヤーはそのレースの騎手である必要があります |
-| `/ra bet delete <raceId>` | `raceassist.commands.bet.delete` | 賭けの記録を削除します。返金はしません。プレイヤーのみ |
+| `/ra bet revert jockey <raceId> <playerName>` | `raceassist.commands.bet.revert.jockey` | 指定した騎手への賭けをすべて返金します。指定するプレイヤーはそのレースの騎手である必要があります |
+| `/ra bet revert player <raceId> <playerName>` | `raceassist.commands.bet.revert.player` | 指定したプレイヤーが行った賭けをすべて返金します |
+| `/ra bet delete <raceId>` | `raceassist.commands.bet.delete` | 賭けの記録を削除します。返金はしません。賭け金はプールに残り、次の払い戻しでオーナーに支払われます。プレイヤーのみ |
+
+払い戻しと返金はレースのプールから支払います。プールの残高が足りない場合、`/ra bet pay` (そのレースの賭けの合計と比べます) と `/ra bet revert ...` (返金する賭けの合計と比べます) は実行しません。
+賭けの記録が 1 件もないレースを払い戻すと (自動の払い戻しでも `/ra bet pay` でも)、プールの残高をすべてオーナーに支払います。
+プレイヤーやオーナーへの支払い、または返金に失敗した場合は、そのことを実行者に表示し、完了のメッセージは表示しません。詳しくは [運用の流れ](/administrator/workflow) を参照してください。
+`/ra race stopPayment` で自動払い戻しを止めた場合、`/ra bet pay` は 30 秒のカウントダウンが終わってから実行します。
 
 ## 観客 (audience)
 
@@ -116,11 +145,5 @@ description: RaceAssist のすべてのコマンドと、実行に必要な権�
 
 | コマンド | 権限 | 説明 |
 |----------|------|------|
-| `/ra horse detect` | - | 周囲 50 ブロックにいる、記録の基準を満たす馬を記録します。プレイヤーのみ |
+| `/ra horse detect` | `raceassist.commands.horse.detect` | 周囲 50 ブロックにいる、記録の基準を満たす馬を記録します。プレイヤーのみ |
 | `/ra horse ownerDelete` | `raceassist.commands.horse.ownerdelete` | 10 ブロック以内で見ている自分の馬の飼い主を解除します。プレイヤーのみ |
-
-## テスト用
-
-| コマンド | 権限 | 説明 |
-|----------|------|------|
-| `/ra-test display <x> <y> <z> <mills>` | - | 開発用のコマンドです。現在は何もしません |

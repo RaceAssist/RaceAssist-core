@@ -27,6 +27,8 @@ import org.bukkit.entity.Player
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.awt.Polygon
+import dev.nikomaru.raceassist.utils.translation.Translations.translate
+import net.kyori.adventure.text.minimessage.translation.Argument
 
 object OutsideCircuit : KoinComponent {
     val plugin: RaceAssist by inject()
@@ -38,11 +40,11 @@ object OutsideCircuit : KoinComponent {
         insidePolygonMap.putIfAbsent(placeId, placeManager.getInside())
 
         if (insidePolygonMap[placeId]!!.contains(x, z)) {
-            player.sendActionBar(Component.translatable("raceassist.to-click-inside-point"))
+            player.sendActionBar(player.translate("raceassist.place.circuit.point_inside"))
             return
         }
         outsidePolygonMap[placeId]!!.addPoint(x, z)
-        player.sendActionBar(Component.translatable("raceassist.to-click-next-point", Component.text(x.toString()), Component.text(z.toString())))
+        player.sendActionBar(player.translate("raceassist.place.circuit.point_added", Argument.numeric("x", x), Argument.numeric("z", z)))
         canSetOutsideCircuit.remove(player.uniqueId)
         Bukkit.getScheduler().runTaskLater(plugin, Runnable {
             canSetOutsideCircuit[player.uniqueId] = true

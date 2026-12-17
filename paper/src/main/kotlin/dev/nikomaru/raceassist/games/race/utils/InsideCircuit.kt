@@ -28,6 +28,8 @@ import org.bukkit.entity.Player
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.awt.Polygon
+import dev.nikomaru.raceassist.utils.translation.Translations.translate
+import net.kyori.adventure.text.minimessage.translation.Argument
 
 object InsideCircuit : KoinComponent {
     val plugin: RaceAssist by inject()
@@ -36,7 +38,7 @@ object InsideCircuit : KoinComponent {
     fun insideCircuit(player: Player, placeId: IdentifiablePlaceId, x: Int, z: Int) {
         insidePolygonMap.putIfAbsent(placeId, Polygon())
         insidePolygonMap[placeId]!!.addPoint(x, z)
-        player.sendActionBar(Component.translatable("raceassist.to-click-next-point", Component.text(x.toString()), Component.text(z.toString())))
+        player.sendActionBar(player.translate("raceassist.place.circuit.point_added", Argument.numeric("x", x), Argument.numeric("z", z)))
         canSetInsideCircuit.remove(player.uniqueId)
         Bukkit.getScheduler().runTaskLater(plugin, Runnable {
             canSetInsideCircuit[player.uniqueId] = true

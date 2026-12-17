@@ -19,24 +19,22 @@ package dev.nikomaru.raceassist.games.bet
 
 import com.github.stefvanschie.inventoryframework.gui.GuiItem
 import net.kyori.adventure.text.Component
-import net.kyori.adventure.translation.GlobalTranslator
 import org.bukkit.Material
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.ItemMeta
 import java.util.*
+import dev.nikomaru.raceassist.utils.translation.Translations
 
 object GuiComponent {
 
-    fun guiComponent(): Component {
-        return Component.text("レース賭け自販機")
-    }
+    fun guiComponent(locale: Locale): Component = Translations.render(locale, "raceassist.gui.bet.title")
 
 
 
     fun deny(locale: Locale): ItemStack {
         val deny = ItemStack(Material.RED_WOOL)
         val denyMeta: ItemMeta = deny.itemMeta
-        denyMeta.displayName(GlobalTranslator.render(Component.translatable("raceassist.gui-cancel"), locale))
+        denyMeta.displayName(Translations.render(locale, "raceassist.gui.cancel"))
         deny.itemMeta = denyMeta
         return deny
     }
@@ -44,7 +42,7 @@ object GuiComponent {
     fun reset(locale: Locale): ItemStack {
         val reset = ItemStack(Material.WHITE_WOOL)
         val resetMeta: ItemMeta = reset.itemMeta
-        resetMeta.displayName(GlobalTranslator.render(Component.translatable("raceassist.gui-reset"), locale))
+        resetMeta.displayName(Translations.render(locale, "raceassist.gui.reset"))
         reset.itemMeta = resetMeta
         return reset
     }

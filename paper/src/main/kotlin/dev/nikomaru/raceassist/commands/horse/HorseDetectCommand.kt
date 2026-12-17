@@ -18,23 +18,29 @@
 package dev.nikomaru.raceassist.commands.horse
 
 import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
+import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.games.horse.utlis.HorseUtils.isMatchStatus
 import dev.nikomaru.raceassist.games.horse.utlis.HorseUtils.saveData
 import dev.nikomaru.raceassist.utils.coroutines.minecraft
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.sound.Sound
+import net.kyori.adventure.text.minimessage.translation.Argument
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Horse
 import org.bukkit.entity.Player
 
 @Command("ra horse")
 class HorseDetectCommand {
+    @Permission("raceassist.commands.horse.detect")
     @Command("detect")
+    @CommandDescription("raceassist.command.horse.detect.description")
     suspend fun detectHorses(sender: CommandSender) {
         if (sender !is Player) {
-            sender.sendMessage("このコマンドはプレイヤーのみ実行できます")
+            sender.sendTranslated("raceassist.error.player_only")
             return
         }
         lateinit var horses: List<Horse>
@@ -44,17 +50,17 @@ class HorseDetectCommand {
             matchHorses = horses.filter { it.isMatchStatus() }
         }
 
-        sender.sendMessage("周囲の馬の数: ${horses.size}")
-        sender.sendMessage("周囲の馬のうち、記録される馬の数: ${matchHorses.size}")
+        sender.sendTranslated("raceassist.command.horse.detect.nearby", Argument.numeric("count", horses.size))
+        sender.sendTranslated("raceassist.command.horse.detect.recordable", Argument.numeric("count", matchHorses.size))
 
         matchHorses.forEach {
             it.saveData()
         }
 
         if (matchHorses.isEmpty()) {
-            sender.sendMessage("周囲に記録される馬はいませんでした")
+            sender.sendTranslated("raceassist.command.horse.detect.none")
         } else {
-            sender.sendMessage("記録が完了しました")
+            sender.sendTranslated("raceassist.command.horse.detect.success")
             sender.playSound(Sound.sound(Key.key("block.note_block.bell"), Sound.Source.BLOCK, 1f, 1f))
         }
     }

@@ -22,10 +22,10 @@ package dev.nikomaru.raceassist.api.core.manager
  * `Component.translatable("raceassist.<key>")` renders in each receiver's locale.
  */
 interface TranslateManager {
-    /** Reads every translation file and registers the result with the global translator. */
+    /** Reads every translation file and registers the result with the global translator, replacing any earlier result. */
     fun load()
 
-    /** Drops the registered translations and loads them again from the files. */
+    /** Loads the files again. The registered translations stay until the new ones are ready. */
     fun reload()
 
     /** Removes the registered translations from the global translator. */

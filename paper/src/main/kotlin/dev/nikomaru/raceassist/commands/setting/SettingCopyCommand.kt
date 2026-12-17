@@ -20,6 +20,7 @@ package dev.nikomaru.raceassist.commands.setting
 import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
 import org.incendo.cloud.annotations.Regex
 import dev.nikomaru.raceassist.RaceAssist
@@ -29,29 +30,34 @@ import dev.nikomaru.raceassist.data.value.CommonId
 import dev.nikomaru.raceassist.data.value.RaceId
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
 
 @Command("ra|raceassist setting")
 class SettingCopyCommand {
 
     @Permission("raceassist.commands.setting.copy")
     @Command("copy <raceId1> <raceId2>")
+    @CommandDescription("raceassist.command.setting.copy.description")
     suspend fun copy(
         sender: CommandSender,
-        @Regex(value = CommonId.ID_REGEX) @Argument(
+        // The source only has to exist; only new ids must match the format
+        @Argument(
             value = "raceId1",
             suggestions = SuggestionId.RACE_ID
         ) raceId1: RaceId,
         @Regex(value = CommonId.ID_REGEX) @Argument(value = "raceId2") raceId2: String
     ) {
         if (sender !is Player) {
-            sender.sendMessage("Only the player can do this.")
+            sender.sendTranslated("raceassist.error.player_only")
             return
         }
 
+        val raceManager = RaceAssist.api.getRaceManager(raceId1)
+        if (raceManager?.senderHasControlPermission(sender) != true) return
         if (RaceUtils.existsRace(RaceId(raceId2))) {
-            sender.sendMessage(Component.translatable("raceassist.already-used-the-name-race"))
+            sender.sendTranslated("raceassist.error.race_already_exists")
             return
         }
-        RaceAssist.api.getRaceManager(raceId1)?.copyRace(RaceId(raceId2), sender)
+        raceManager.copyRace(RaceId(raceId2), sender)
     }
 }

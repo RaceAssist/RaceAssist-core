@@ -76,7 +76,8 @@ Authorization: Bearer <アクセストークン>
 }
 ```
 
-`type` は判定方式 (`PLAIN` または `PLANE_VECTOR`)、`name` は表示名です。
+`type` は判定方式、`name` は表示名です。
+コマンドで作成した競技場の `type` は常に `PLAIN` です。データファイルの種類が `PLANE_VECTOR` の競技場は `PLANE_VECTOR` と返しますが、このバージョンではその競技場でレースを開始できません。
 
 ### GET /places/\{placeId\}
 
@@ -305,7 +306,7 @@ RaceAssist が返すエラーは次のとおりです。
 | 422 | `invalid_jockey` | `jockey` が UUID ではない |
 | 422 | `duplicate_jockey` | 同じ騎手が 2 回以上指定されている |
 | 422 | `unknown_jockey` | そのレースの騎手ではない |
-| 422 | `insufficient_funds` | 所持金が足りない |
+| 422 | `insufficient_funds` | 所持金が足りない、または経済プラグインが引き落としを拒否した |
 | 503 | `economy_unavailable` | 経済プラグインがない |
 
 認証の失敗 (`401`)、権限ノードやスコープの不足 (`403`) などは MineAuth が返します。

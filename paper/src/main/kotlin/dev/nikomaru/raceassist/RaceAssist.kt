@@ -61,7 +61,6 @@ import dev.nikomaru.raceassist.event.place.SetOutsideCircuitEvent
 import dev.nikomaru.raceassist.utils.translation.TranslateManagerImpl
 import dev.nikomaru.raceassist.commands.parser.IdParser
 import dev.nikomaru.raceassist.commands.utils.CommandSuggestions
-import dev.nikomaru.raceassist.commands.utils.TestCommand
 import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
 import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
 import dev.nikomaru.raceassist.utils.Utils
@@ -72,9 +71,12 @@ import kotlinx.coroutines.withContext
 import org.bukkit.Server
 import org.bukkit.command.CommandSender
 import org.incendo.cloud.annotations.AnnotationParser
+import org.incendo.cloud.bukkit.BukkitCommandMeta
 import org.incendo.cloud.bukkit.CloudBukkitCapabilities
+import org.incendo.cloud.description.Description
 import org.incendo.cloud.execution.ExecutionCoordinator
 import org.incendo.cloud.kotlin.coroutines.annotations.installCoroutineSupport
+import org.incendo.cloud.minecraft.extras.RichDescription
 import org.incendo.cloud.paper.LegacyPaperCommandManager
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.SchemaUtils
@@ -193,6 +195,11 @@ open class RaceAssist : SuspendingJavaPlugin(), RaceAssistAPI, KoinComponent {
         IdParser.register(commandManager)
 
         val annotationParser = AnnotationParser(commandManager, CommandSender::class.java).installCoroutineSupport()
+        // @CommandDescription values are translation keys. MinecraftHelp sends the translatable component and
+        // Paper renders it in the reader's locale. Every @Argument without a description passes "" here.
+        annotationParser.descriptionMapper { key -> if (key.isEmpty()) Description.empty() else RichDescription.translatable(key) }
+        // Bukkit's /help describes the whole /ra tree with the first registered command's description, so set a neutral one
+        annotationParser.registerBuilderDecorator { it.meta(BukkitCommandMeta.BUKKIT_DESCRIPTION, "RaceAssist commands") }
 
         with(annotationParser) {
             parse(CommandSuggestions())
@@ -242,8 +249,6 @@ open class RaceAssist : SuspendingJavaPlugin(), RaceAssistAPI, KoinComponent {
 
             parse(OwnerDeleteCommand())
             parse(HorseDetectCommand())
-
-            parse(TestCommand())
 
         }
 
@@ -298,10 +303,8 @@ open class RaceAssist : SuspendingJavaPlugin(), RaceAssistAPI, KoinComponent {
 
     override fun getPlaceManager(placeId: IdentifiablePlaceId): PlaceManager? {
         if (!RaceUtils.existsPlace(placeId)) return null
+        // PLANE_VECTOR places have no implementation, so they get no manager
         if (RaceUtils.getPlaceType(placeId) == PlaceType.PLAIN) return PlaceManager.PlainPlaceManager(placeId)
-        if (RaceUtils.getPlaceType(placeId) == PlaceType.PLANE_VECTOR) return PlaceManager.PlaneVectorPlaceManager(
-            placeId
-        )
         return null
     }
 

@@ -47,10 +47,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import net.kyori.adventure.text.Component
-import net.kyori.adventure.text.minimessage.MiniMessage
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import net.kyori.adventure.title.Title
-import net.kyori.adventure.translation.GlobalTranslator
 import org.bukkit.Bukkit
 import org.bukkit.OfflinePlayer
 import org.bukkit.command.CommandSender
@@ -74,6 +72,10 @@ import javax.net.ssl.HttpsURLConnection
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
+import dev.nikomaru.raceassist.utils.translation.Translations.translate
+import dev.nikomaru.raceassist.utils.translation.Translations
+import net.kyori.adventure.text.minimessage.translation.Argument
 
 class PlainRaceJudgement(override val raceId: IdentifiableRaceId, override val executor: CommandSender) :
     RaceJudgement(raceId, executor), KoinComponent {
@@ -104,13 +106,13 @@ class PlainRaceJudgement(override val raceId: IdentifiableRaceId, override val e
         raceManager.getJockeys().forEach {
             if (it.isOnline) {
                 jockeys.add(it as Player)
-                executor.sendMessage(Component.translatable("raceassist.player-join", Component.text(it.name)))
+                executor.sendTranslated("raceassist.race.jockey_joined", Argument.string("player", it.name.toString()))
             } else {
-                executor.sendMessage(Component.translatable("raceassist.player-is-offline", Component.text(it.name.toString())))
+                executor.sendTranslated("raceassist.race.jockey_offline", Argument.string("player", it.name.toString()))
             }
         }
         if (jockeys.size < 2) {
-            executor.sendMessage(Component.translatable("raceassist.over-two-users-need"))
+            executor.sendTranslated("raceassist.race.not_enough_jockeys")
             return Err(RaceSettingError.PLAYER_IS_NOT_ENOUGH)
         }
         jockeyCount = jockeys.size
@@ -130,17 +132,17 @@ class PlainRaceJudgement(override val raceId: IdentifiableRaceId, override val e
 
     override suspend fun placeSetting(): Result<Unit, PlaceSettingError> {
         if (!plainPlaceManager.getTrackExist()) {
-            executor.sendMessage(Component.translatable("raceassist.no-exist-race"))
+            executor.sendTranslated("raceassist.place.track_not_set")
             return Err(PlaceSettingError.TRACK_IS_NOT_FOUND)
         }
 
         centralXPoint = plainPlaceManager.getCentralPointX() ?: run {
-            executor.sendMessage(Component.translatable("raceassist.no-exist-central-point"))
+            executor.sendTranslated("raceassist.place.central_point_not_set")
             return Err(PlaceSettingError.CENTRAL_POINT_IS_NOT_FOUND)
         }
 
         centralYPoint = plainPlaceManager.getCentralPointY() ?: run {
-            executor.sendMessage(Component.translatable("raceassist.no-exist-central-point"))
+            executor.sendTranslated("raceassist.place.central_point_not_set")
             return Err(PlaceSettingError.CENTRAL_POINT_IS_NOT_FOUND)
         }
 
@@ -174,7 +176,7 @@ class PlainRaceJudgement(override val raceId: IdentifiableRaceId, override val e
         }
 
         beforeTime = System.currentTimeMillis()
-        audiences.showTitle(Component.translatable("raceassist.race-start"))
+        audiences.showTitle("raceassist.race.start")
 
         //最初の位置をランダムに選んだ人から決める
         val randomJockey = jockeys.random()
@@ -252,13 +254,18 @@ class PlainRaceJudgement(override val raceId: IdentifiableRaceId, override val e
             }
             editUrl += "v1/result/push/${raceResultData.raceId}"
 
-            Utils.client.post(editUrl) {
-                contentType(ContentType.Application.Json)
-                setBody(raceResultData)
-                headers {
-                    val token = Base64.getEncoder().encodeToString("${it.name}:${it.password}".toByteArray())
-                    append("Authorization", "Basic $token")
+            // A down web API must not skip the Discord webhook and the payout.
+            try {
+                Utils.client.post(editUrl) {
+                    contentType(ContentType.Application.Json)
+                    setBody(raceResultData)
+                    headers {
+                        val token = Base64.getEncoder().encodeToString("${it.name}:${it.password}".toByteArray())
+                        append("Authorization", "Basic $token")
+                    }
                 }
+            } catch (e: Exception) {
+                plugin.logger.warning("Failed to push the race result to $editUrl: ${e.message}")
             }
         }
     }
@@ -294,25 +301,24 @@ class PlainRaceJudgement(override val raceId: IdentifiableRaceId, override val e
         val author = JSONObject()
         val embedsObject = JSONObject()
         embedsObject["title"] = if (suspend) "RaceAssist_suspend" else "RaceAssist"
-        author["name"] = GlobalTranslator.render(
-            Component.translatable(
-                "raceassist.discord-webhook-name",
-                Component.text(starter.name.toString()),
-                Component.text(raceId.toString()),
-            ),
-            Locale.getDefault(),
+        author["name"] = Translations.render(
+            Translations.defaultLocale(),
+            "raceassist.race.webhook.author",
+            Argument.string("player", starter.name.toString()),
+            Argument.string("race_id", raceId.toString()),
         ).toPlainText()
         author["icon_url"] = "https://crafthead.net/avatar/$starter"
         embedsObject["author"] = author
         for (i in 0 until finishJockey.size) {
             val playerResult = JSONObject()
-            playerResult["name"] = GlobalTranslator.render(
-                Component.translatable("raceassist.discord-webhook-ranking", Component.text(i + 1)),
-                Locale.getDefault(),
+            playerResult["name"] = Translations.render(
+                Translations.defaultLocale(),
+                "raceassist.race.webhook.rank",
+                Argument.numeric("rank", i + 1),
             ).toPlainText()
             playerResult["value"] = String.format(
                 "%s %2d:%02d",
-                Bukkit.getPlayer(finishJockey[i])?.name,
+                nameOf(finishJockey[i]),
                 floor((time[finishJockey[i]]!!.toDouble() / 60000)).toInt(),
                 time[finishJockey[i]]!! % 60000
             )
@@ -332,6 +338,9 @@ class PlainRaceJudgement(override val raceId: IdentifiableRaceId, override val e
             try {
                 val webHookUrl = URL(it)
                 val con: HttpsURLConnection = (webHookUrl.openConnection() as HttpsURLConnection)
+                // Without timeouts a webhook that never answers keeps the race running and blocks its payout forever
+                con.connectTimeout = 10_000
+                con.readTimeout = 10_000
 
                 con.addRequestProperty("Content-Type", "application/JSON; charset=utf-8")
                 con.addRequestProperty("User-Agent", "DiscordBot")
@@ -372,10 +381,9 @@ class PlainRaceJudgement(override val raceId: IdentifiableRaceId, override val e
                 val manager: ScoreboardManager = Bukkit.getScoreboardManager()
                 val scoreboard = manager.newScoreboard
                 val objective: Objective = scoreboard.registerNewObjective(
-                    GlobalTranslator.render(Component.translatable("raceassist.scoreboard-ranking"), player.locale())
-                        .toPlainText(),
+                    player.translate("raceassist.race.scoreboard.name").toPlainText(),
                     Criteria.DUMMY,
-                    GlobalTranslator.render(Component.translatable("raceassist.scoreboard-now-ranking"), player.locale())
+                    player.translate("raceassist.race.scoreboard.title")
                 )
                 objective.displaySlot = DisplaySlot.SIDEBAR
                 objective.numberFormat(NumberFormat.blank())
@@ -384,50 +392,28 @@ class PlainRaceJudgement(override val raceId: IdentifiableRaceId, override val e
 
                 for (i in nowRankings.indices) {
 
-                    val playerName = Bukkit.getPlayer(nowRankings[i])?.name
+                    val uuid = nowRankings[i]
+                    val playerName = nameOf(uuid)
 
-                    val mm = MiniMessage.miniMessage()
-                    if (currentDegree[Bukkit.getPlayer(nowRankings[i])!!.uniqueId] == null) {
-                        val component = GlobalTranslator.render(
-                            Component.translatable(
-                                "raceassist.scoreboard-now-ranking-and-name",
-                                Component.text(i + 1),
-                                Component.text(playerName.toString()),
-                            )
-                                .append(mm.deserialize(" "))
-                                .append(Component.translatable("raceassist.finished-the-race")),
-                            player.locale(),
-                        )
-
-                        val displayDegree =
-                            objective.getScore(LegacyComponentSerializer.legacySection().serialize(component))
-                        displayDegree.score = nowRankings.size - i
+                    val entry = player.translate(
+                        "raceassist.race.scoreboard.entry",
+                        Argument.numeric("rank", i + 1),
+                        Argument.string("name", playerName),
+                    )
+                    val status = if (currentDegree[uuid] == null) {
+                        player.translate("raceassist.race.finished")
                     } else {
-                        val currentLap = currentLap[Bukkit.getPlayer(nowRankings[i])!!.uniqueId]
-                        val lapMessage = "lap : ${currentLap!!} / $lap"
                         val currentDistance =
-                            (((currentDegree[Bukkit.getPlayer(nowRankings[i])!!.uniqueId]!!.toDouble() - startDegree) / 360.0) * innerCircumference).toInt()
-                        val distanceMessage =
-                            "distance : ${currentDistance}m / ${goalDistance}m"
-                        val detailMessage = "$lapMessage , $distanceMessage"
-                        val component1 = GlobalTranslator.render(
-                            Component.translatable(
-                                "raceassist.scoreboard-now-ranking-and-name",
-                                Component.text(i + 1),
-                                Component.text(playerName.toString()),
-                            )
-                                .append(mm.deserialize(" "))
-                                .append(mm.deserialize(distanceMessage)),
-                            player.locale(),
+                            (((currentDegree[uuid]!!.toDouble() - startDegree) / 360.0) * innerCircumference).toInt()
+                        player.translate(
+                            "raceassist.race.scoreboard.distance",
+                            Argument.numeric("distance", currentDistance),
+                            Argument.numeric("goal_distance", goalDistance),
                         )
-                        val component2 = mm.deserialize(detailMessage)
-
-                        val displayDegree =
-                            objective.getScore(LegacyComponentSerializer.legacySection().serialize(component1))
-                        displayDegree.score = nowRankings.size - i
-                        val displayDetail =
-                            objective.getScore(LegacyComponentSerializer.legacySection().serialize(component2))
                     }
+                    val component = entry.append(Component.space()).append(status)
+                    objective.getScore(LegacyComponentSerializer.legacySection().serialize(component)).score =
+                        nowRankings.size - i
                 }
                 player.scoreboard = scoreboard
             }
@@ -461,10 +447,10 @@ class PlainRaceJudgement(override val raceId: IdentifiableRaceId, override val e
             return
         }
         //stopコマンドによる終了
-        if (Utils.stop[raceId] == true) {
+        if (raceId.raceId in Utils.stop) {
             suspend = true
             raceResultData.suspend = true
-            audiences.sendMessage(Component.translatable("raceassist.suspended-race-by-operator"))
+            audiences.sendTranslated("raceassist.race.suspended.operator")
             finished = true
             return
         }
@@ -472,23 +458,28 @@ class PlainRaceJudgement(override val raceId: IdentifiableRaceId, override val e
         if ((System.currentTimeMillis() - beforeTime) > limit) {
             suspend = true
             raceResultData.suspend = true
-            audiences.sendMessage(Component.translatable("raceassist.suspended-race-by-limit"))
+            audiences.sendTranslated("raceassist.race.suspended.time_limit")
             finished = true
             return
         }
 
+        // One main-thread hop for all jockeys: each hop waits for the next tick.
+        val locations = withContext(Dispatchers.minecraft) {
+            jockeys.filter { it.isOnline }.associate { it.uniqueId to it.location }
+        }
         val iterator = jockeys.iterator()
 
         while (iterator.hasNext()) {
             val player: Player = iterator.next()
 
-            if (!player.isOnline) {
+            val location = locations[player.uniqueId]
+            if (location == null) {
                 iterator.remove()
                 continue
             }
             //各騎手の位置の取得
-            val nowX = withContext(Dispatchers.minecraft) { player.location.blockX }
-            val nowY = withContext(Dispatchers.minecraft) { player.location.blockZ }
+            val nowX = location.blockX
+            val nowY = location.blockZ
             val relativeNowX = if (!reverse) nowX - centralXPoint else -1 * (nowX - centralXPoint)
             val relativeNowY = nowY - centralYPoint
             val currentDegree = Utils.getRaceDegree(relativeNowY.toDouble(), relativeNowX.toDouble())
@@ -518,7 +509,7 @@ class PlainRaceJudgement(override val raceId: IdentifiableRaceId, override val e
 
             //コース内にいるか判断
             if (insidePolygon.contains(nowX, nowY) || !outsidePolygon.contains(nowX, nowY)) {
-                player.sendActionBar(Component.translatable("raceassist.outside-the-racetrack"))
+                player.sendActionBar(player.translate("raceassist.race.off_track"))
             }
 
             //ゴールした時の処理
@@ -530,13 +521,10 @@ class PlainRaceJudgement(override val raceId: IdentifiableRaceId, override val e
                     currentLap.remove(uuid)
                     player.showTitle(
                         Title.title(
-                            GlobalTranslator.render(
-                                Component.translatable(
-                                    "raceassist.player-ranking",
-                                    Component.text(jockeyCount - jockeys.size),
-                                    Component.text(jockeyCount),
-                                ),
-                                player.locale(),
+                            player.translate(
+                                "raceassist.race.rank",
+                                Argument.numeric("rank", jockeyCount - jockeys.size),
+                                Argument.numeric("total", jockeyCount),
                             ),
                             Component.text(""),
                         )
@@ -584,7 +572,7 @@ class PlainRaceJudgement(override val raceId: IdentifiableRaceId, override val e
     override suspend fun finish() {
         //終了時の処理
         raceResultData.finish = ZonedDateTime.now()
-        audiences.showTitle(Component.translatable("raceassist.finish-race"))
+        audiences.showTitle("raceassist.race.finish")
         delay(1000)
 
         //後始末
@@ -593,12 +581,10 @@ class PlainRaceJudgement(override val raceId: IdentifiableRaceId, override val e
         }
 
         for (i in 0 until finishJockeys.size) {
-            audiences.sendMessage(
-                Component.translatable(
-                    "raceassist.to-notice-ranking-message",
-                    Component.text(i + 1),
-                    Component.text(Bukkit.getPlayer(finishJockeys[i])?.name!!),
-                )
+            audiences.sendTranslated(
+                "raceassist.race.result",
+                Argument.numeric("rank", i + 1),
+                Argument.string("name", nameOf(finishJockeys[i]).toString()),
             )
         }
 
@@ -619,7 +605,11 @@ class PlainRaceJudgement(override val raceId: IdentifiableRaceId, override val e
     }
 
     override suspend fun payDividend() {
-        BetUtils.payDividend(finishJockeys[0].toOfflinePlayer(), raceId, executor, executor.locale())
+        val winner = finishJockeys.firstOrNull() ?: return
+        BetUtils.payDividend(winner.toOfflinePlayer(), raceId, executor, executor.locale())
     }
+
+    // The replacement (or horse) name if set, else the name captured at start, so jockeys who logged off still have one.
+    private fun nameOf(uuid: UUID) = raceResultData.replacement[uuid] ?: raceResultData.uuidToName[uuid] ?: uuid.toString()
 
 }

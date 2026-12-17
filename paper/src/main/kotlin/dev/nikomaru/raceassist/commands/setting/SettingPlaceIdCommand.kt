@@ -19,18 +19,22 @@ package dev.nikomaru.raceassist.commands.setting
 
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import org.bukkit.command.CommandSender
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
+import net.kyori.adventure.text.minimessage.translation.Argument as MessageArgument
 
 @Command("ra|raceassist setting")
 class SettingPlaceIdCommand {
 
     @Permission("raceassist.commands.setting.placeId")
     @Command("placeId <operateRaceId> <placeId>")
+    @CommandDescription("raceassist.command.setting.place_id.description")
     suspend fun setPlaceId(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId,
@@ -39,7 +43,11 @@ class SettingPlaceIdCommand {
         val raceManager = RaceAssist.api.getRaceManager(raceId)
         if (raceManager?.senderHasControlPermission(sender) != true) return
         raceManager.setPlaceId(placeId)
-        sender.sendRichMessage("$raceId の placeId を $placeId に設定しました。")
+        sender.sendTranslated(
+            "raceassist.command.setting.place_id.success",
+            MessageArgument.string("race_id", raceId.toString()),
+            MessageArgument.string("place_id", placeId.toString()),
+        )
     }
 
 }

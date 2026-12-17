@@ -30,18 +30,19 @@ import dev.nikomaru.raceassist.utils.Utils.canSetCentral
 import dev.nikomaru.raceassist.utils.Utils.centralPlaceId
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
 
 @Command("ra|raceassist place")
 class PlaceCentralCommand {
     @Permission("raceassist.commands.place.central")
     @Command("central <operatePlaceId>")
-    @CommandDescription("そのコースの中心点を設定します")
+    @CommandDescription("raceassist.command.place.central.description")
     suspend fun central(
         sender: CommandSender,
         @Argument(value = "operatePlaceId", suggestions = SuggestionId.OPERATE_PLACE_ID) placeId: IdentifiablePlaceId
     ) {
         if (sender !is Player) {
-            sender.sendMessage("Only the player can do this.")
+            sender.sendTranslated("raceassist.error.player_only")
             return
         }
 
@@ -51,7 +52,7 @@ class PlaceCentralCommand {
         ) return
         canSetCentral[sender.uniqueId] = true
         centralPlaceId[sender.uniqueId] = placeId
-        sender.sendMessage(Component.translatable("raceassist.to-set-central-point"))
+        sender.sendTranslated("raceassist.command.place.central.prompt")
 
     }
 }

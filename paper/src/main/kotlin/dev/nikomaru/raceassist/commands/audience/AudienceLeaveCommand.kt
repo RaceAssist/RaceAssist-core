@@ -20,6 +20,7 @@ package dev.nikomaru.raceassist.commands.audience
 import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
@@ -27,21 +28,22 @@ import dev.nikomaru.raceassist.data.value.RaceId
 import dev.nikomaru.raceassist.utils.Utils.audience
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
 
 @Command("ra|raceassist audience")
 class AudienceLeaveCommand {
     @Permission("raceassist.commands.audience.leave")
     @Command("leave <raceId>")
+    @CommandDescription("raceassist.command.audience.leave.description")
     fun leave(sender: CommandSender, @Argument(value = "raceId") raceId: RaceId) {
         if (sender !is Player) {
-            sender.sendMessage("Only the player can do this.")
+            sender.sendTranslated("raceassist.error.player_only")
             return
         }
-        if (audience[raceId]?.contains(sender.uniqueId) == false) {
-            sender.sendMessage(Component.translatable("raceassist.now-not-belong"))
+        if (audience[raceId.raceId]?.remove(sender.uniqueId) != true) {
+            sender.sendTranslated("raceassist.command.audience.leave.not_joined")
             return
         }
-        audience[raceId]?.remove(sender.uniqueId)
-        sender.sendMessage(Component.translatable("raceassist.to-exit-the-group"))
+        sender.sendTranslated("raceassist.command.audience.leave.success")
     }
 }

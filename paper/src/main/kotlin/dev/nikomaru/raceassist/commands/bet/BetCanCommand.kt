@@ -28,12 +28,14 @@ import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import dev.nikomaru.raceassist.utils.Utils.locale
 import org.bukkit.command.CommandSender
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
+import net.kyori.adventure.text.minimessage.translation.Argument as MessageArgument
 
 @Command("ra|raceassist bet")
 class BetCanCommand {
     @Permission("raceassist.commands.bet.can")
     @Command("can <operateRaceId> <type>")
-    @CommandDescription("そのレースに対しての賭けることが可能か設定します")
+    @CommandDescription("raceassist.command.bet.can.description")
     fun changeBetAvailable(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId,
@@ -48,10 +50,10 @@ class BetCanCommand {
         RaceAssist.api.getBetManager(raceId)!!.setAvailable(available)
         if (available) {
             // 賭けを有効化
-            sender.sendMessage(Component.translatable("raceassist.can-bet-this-raceid", Component.text(raceId.toString())))
+            sender.sendTranslated("raceassist.command.bet.can.enabled", MessageArgument.string("race_id", raceId.toString()))
         } else {
             // 賭けを無効化
-            sender.sendMessage(Component.translatable("raceassist.cannot-bet-this-raceid", Component.text(raceId.toString())))
+            sender.sendTranslated("raceassist.command.bet.can.disabled", MessageArgument.string("race_id", raceId.toString()))
         }
 
     }

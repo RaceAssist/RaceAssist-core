@@ -18,7 +18,6 @@
 package dev.nikomaru.raceassist.utils
 
 import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
-import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
 import dev.nikomaru.raceassist.utils.coroutines.async
 import io.ktor.client.*
 import io.ktor.client.engine.java.*
@@ -29,7 +28,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import net.kyori.adventure.text.Component
-import net.kyori.adventure.translation.GlobalTranslator
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import net.kyori.adventure.title.Title.title
 import org.bukkit.Bukkit
@@ -47,16 +45,20 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.max
 import kotlin.math.min
+import dev.nikomaru.raceassist.utils.translation.Translations.translate
+import net.kyori.adventure.text.minimessage.translation.Argument
 
 object Utils {
 
-    val audience: HashMap<IdentifiableRaceId, ArrayList<UUID>> = HashMap()
+    // Keyed by the plain race id: RaceId("x") and OperateRaceId("x") are not equal map keys.
+    val audience = java.util.concurrent.ConcurrentHashMap<String, MutableSet<UUID>>()
     val canSetInsideCircuit = HashMap<UUID, Boolean>()
     val canSetOutsideCircuit = HashMap<UUID, Boolean>()
     val circuitPlaceId = HashMap<UUID, IdentifiablePlaceId>()
     val canSetCentral = HashMap<UUID, Boolean>()
     val centralPlaceId = HashMap<UUID, IdentifiablePlaceId>()
-    var stop = HashMap<IdentifiableRaceId, Boolean>()
+    // Race ids asked to stop; cleared when that race (or debug run) starts and ends.
+    val stop: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
     lateinit var mapColor: Properties
 
     suspend fun displayLap(currentLap: Int?, beforeLap: Int?, player: Player, lap: Int) {
@@ -72,15 +74,15 @@ object Utils {
                 if (currentLap == lap - 1) {
                     player.showTitle(
                         title(
-                            (GlobalTranslator.render(Component.translatable("raceassist.last-lap"), player.locale())),
-                            GlobalTranslator.render(Component.translatable("raceassist.one-step-forward-lap"), player.locale())
+                            player.translate("raceassist.race.lap.last"),
+                            player.translate("raceassist.race.lap.forward")
                         )
                     )
                 } else {
                     player.showTitle(
                         title(
-                            GlobalTranslator.render(Component.translatable("raceassist.now-lap", Component.text(currentLap.toString()), Component.text(lap.toString())), player.locale()),
-                            GlobalTranslator.render(Component.translatable("raceassist.one-step-forward-lap"), player.locale())
+                            player.translate("raceassist.race.lap.current", Argument.numeric("lap", currentLap), Argument.numeric("total", lap)),
+                            player.translate("raceassist.race.lap.forward")
                         )
                     )
                 }
@@ -89,8 +91,8 @@ object Utils {
             } else if (currentLap < beforeLap) {
                 player.showTitle(
                     title(
-                        GlobalTranslator.render(Component.translatable("raceassist.now-lap", Component.text(currentLap.toString()), Component.text(lap.toString())), player.locale()),
-                        GlobalTranslator.render(Component.translatable("raceassist.one-step-backwards-lap"), player.locale())
+                        player.translate("raceassist.race.lap.current", Argument.numeric("lap", currentLap), Argument.numeric("total", lap)),
+                        player.translate("raceassist.race.lap.backward")
                     )
                 )
                 delay(count)
@@ -231,6 +233,10 @@ object Utils {
     }
 
     val client = HttpClient(Java) {
+        // A web API that accepts the connection and never answers must not hold up a race's finish and payout
+        install(HttpTimeout) {
+            requestTimeoutMillis = 10_000
+        }
         install(ContentNegotiation) {
             json(dev.nikomaru.raceassist.data.utils.json)
         }

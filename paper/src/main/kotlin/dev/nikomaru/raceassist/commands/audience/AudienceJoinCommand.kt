@@ -20,39 +20,40 @@ package dev.nikomaru.raceassist.commands.audience
 import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.data.files.RaceUtils
 import dev.nikomaru.raceassist.data.value.RaceId
 import dev.nikomaru.raceassist.utils.Utils.audience
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import java.util.concurrent.ConcurrentHashMap
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
+import net.kyori.adventure.text.minimessage.translation.Argument as MessageArgument
 
 @Command("ra|raceassist audience")
 class AudienceJoinCommand {
     @Permission("raceassist.commands.audience.join")
     @Command("join <raceId>")
+    @CommandDescription("raceassist.command.audience.join.description")
     suspend fun join(
         sender: CommandSender,
         @Argument(value = "raceId") raceId: RaceId
     ) {
         if (sender !is Player) {
-            sender.sendMessage("Only the player can do this.")
+            sender.sendTranslated("raceassist.error.player_only")
             return
         }
 
         if (!RaceUtils.existsRace(raceId)) {
-            sender.sendMessage(Component.translatable("raceassist.not-found-this-race"))
+            sender.sendTranslated("raceassist.error.race_not_found", MessageArgument.string("race_id", raceId.toString()))
             return
         }
-        if (audience[raceId]?.contains(sender.uniqueId) == true) {
-            sender.sendMessage(Component.translatable("raceassist.already-joined"))
+        if (!audience.computeIfAbsent(raceId.raceId) { ConcurrentHashMap.newKeySet() }.add(sender.uniqueId)) {
+            sender.sendTranslated("raceassist.command.audience.join.already_joined")
             return
         }
-        if (!audience.containsKey(raceId)) {
-            audience[raceId] = ArrayList()
-        }
-        audience[raceId]?.add(sender.uniqueId)
-        sender.sendMessage(Component.translatable("raceassist.joined-group"))
+        sender.sendTranslated("raceassist.command.audience.join.success")
 
     }
 }

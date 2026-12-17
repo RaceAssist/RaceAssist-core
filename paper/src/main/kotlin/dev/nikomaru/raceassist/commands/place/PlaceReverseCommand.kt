@@ -20,6 +20,7 @@ package dev.nikomaru.raceassist.commands.place
 import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.api.core.manager.PlaceManager
@@ -27,17 +28,19 @@ import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
 
 @Command("ra|raceassist place")
 class PlaceReverseCommand {
     @Permission("raceassist.commands.place.reverse")
     @Command("reverse <operatePlaceId>")
+    @CommandDescription("raceassist.command.place.reverse.description")
     fun reverse(
         sender: CommandSender,
         @Argument(value = "operatePlaceId", suggestions = SuggestionId.OPERATE_PLACE_ID) placeId: IdentifiablePlaceId
     ) {
         if (sender !is Player) {
-            sender.sendMessage("Only the player can do this.")
+            sender.sendTranslated("raceassist.error.player_only")
             return
         }
         val placeManager = RaceAssist.api.getPlaceManager(placeId) as PlaceManager.PlainPlaceManager?
@@ -45,7 +48,7 @@ class PlaceReverseCommand {
 
         placeManager.setReverse(!placeManager.getReverse())
 
-        sender.sendMessage(Component.translatable("raceassist.to-change-race-orientation"))
+        sender.sendTranslated("raceassist.command.place.reverse.success")
 
     }
 
