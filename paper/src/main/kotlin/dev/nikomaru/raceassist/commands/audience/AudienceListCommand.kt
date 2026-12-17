@@ -20,6 +20,7 @@ package dev.nikomaru.raceassist.commands.audience
 import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
@@ -28,19 +29,21 @@ import dev.nikomaru.raceassist.utils.Utils
 import dev.nikomaru.raceassist.utils.Utils.locale
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
 
 @Command("ra|raceassist audience")
 class AudienceListCommand {
     @Permission("raceassist.commands.audience.list")
     @Command("list <operateRaceId>")
+    @CommandDescription("raceassist.command.audience.list.description")
     fun list(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId
     ) {
 
         if (RaceAssist.api.getRaceManager(raceId)?.senderHasControlPermission(sender) != true) return
-        sender.sendMessage(Component.translatable("raceassist.participants-list"))
-        Utils.audience[raceId]?.forEach {
+        sender.sendTranslated("raceassist.command.audience.list.header")
+        Utils.audience[raceId.raceId]?.forEach {
             sender.sendMessage(Bukkit.getOfflinePlayer(it).name.toString())
         }
 

@@ -19,6 +19,7 @@ package dev.nikomaru.raceassist.commands.setting
 
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.data.files.RaceUtils
@@ -26,12 +27,15 @@ import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
+import net.kyori.adventure.text.minimessage.translation.Argument as MessageArgument
 import java.util.*
 
 @Command("ra|raceassist setting")
 class SettingViewCommand {
 
     @Command("view <operateRaceId>")
+    @CommandDescription("raceassist.command.setting.view.description")
     @Permission("raceassist.commands.setting.view")
     suspend fun view(
         sender: CommandSender,
@@ -41,23 +45,38 @@ class SettingViewCommand {
         if (!raceManager.senderHasControlPermission(sender)) return
         val raceData = RaceUtils.getRaceConfig(raceId)
         val placeData = RaceUtils.getPlainPlaceConfig(raceData.placeId)
-        sender.sendMessage("raceId = ${raceData.raceId}")
-        sender.sendMessage("raceName = ${raceData.raceName}")
-        sender.sendMessage("owner = ${raceData.owner.name}")
-        sender.sendMessage("staff = ${raceData.staff.joinToString { it.name.toString() }}")
-        sender.sendMessage("jockeys = ${raceData.jockeys.joinToString { it.name.toString() }}")
-        sender.sendMessage("replacement = ${raceData.replacement.map { it.key.toName() to it.value }.toMap()}")
-        sender.sendMessage("lap = ${raceData.lap}")
-        sender.sendMessage("-----place-----")
-        sender.sendMessage("placeId = ${raceData.placeId}")
-        sender.sendMessage("x = ${placeData.centralX}")
-        sender.sendMessage("y = ${placeData.centralY}")
-        sender.sendMessage("reverce = ${placeData.reverse}")
-        sender.sendMessage("goalDegree = ${placeData.goalDegree}")
-        sender.sendMessage("-----bet-----")
-        sender.sendMessage("bet-available = ${raceData.betConfig.available}")
-        sender.sendMessage("bet-returnPercent = ${raceData.betConfig.returnPercent}")
-        sender.sendMessage("bet-betUnit = ${raceData.betConfig.betUnit}")
+        sender.sendTranslated("raceassist.command.setting.view.race_id", MessageArgument.string("race_id", raceData.raceId.toString()))
+        sender.sendTranslated("raceassist.command.setting.view.race_name", MessageArgument.string("name", raceData.raceName))
+        sender.sendTranslated("raceassist.command.setting.view.owner", MessageArgument.string("owner", raceData.owner.name.toString()))
+        sender.sendTranslated(
+            "raceassist.command.setting.view.staff",
+            MessageArgument.string("staff", raceData.staff.joinToString { it.name.toString() })
+        )
+        sender.sendTranslated(
+            "raceassist.command.setting.view.jockeys",
+            MessageArgument.string("jockeys", raceData.jockeys.joinToString { it.name.toString() })
+        )
+        sender.sendTranslated(
+            "raceassist.command.setting.view.replacement",
+            MessageArgument.string(
+                "replacement",
+                raceData.replacement.entries.joinToString { "${it.key.toName()} -> ${it.value}" }
+            )
+        )
+        sender.sendTranslated("raceassist.command.setting.view.lap", MessageArgument.numeric("lap", raceData.lap))
+        sender.sendTranslated("raceassist.command.setting.view.place_header")
+        sender.sendTranslated("raceassist.command.setting.view.place_id", MessageArgument.string("place_id", raceData.placeId.toString()))
+        sender.sendTranslated("raceassist.command.setting.view.central_x", MessageArgument.string("x", placeData.centralX.toString()))
+        sender.sendTranslated("raceassist.command.setting.view.central_z", MessageArgument.string("z", placeData.centralY.toString()))
+        sender.sendTranslated("raceassist.command.setting.view.reverse", MessageArgument.string("reverse", placeData.reverse.toString()))
+        sender.sendTranslated("raceassist.command.setting.view.goal_degree", MessageArgument.numeric("degree", placeData.goalDegree))
+        sender.sendTranslated("raceassist.command.setting.view.bet_header")
+        sender.sendTranslated(
+            "raceassist.command.setting.view.bet_available",
+            MessageArgument.string("available", raceData.betConfig.available.toString())
+        )
+        sender.sendTranslated("raceassist.command.setting.view.bet_rate", MessageArgument.numeric("rate", raceData.betConfig.returnPercent))
+        sender.sendTranslated("raceassist.command.setting.view.bet_unit", MessageArgument.numeric("unit", raceData.betConfig.betUnit))
 
     }
 

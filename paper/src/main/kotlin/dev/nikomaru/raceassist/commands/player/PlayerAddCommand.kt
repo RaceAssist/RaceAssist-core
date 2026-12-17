@@ -20,6 +20,7 @@ package dev.nikomaru.raceassist.commands.player
 import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
@@ -28,12 +29,15 @@ import dev.nikomaru.raceassist.utils.Utils.locale
 import org.bukkit.Bukkit
 import org.bukkit.OfflinePlayer
 import org.bukkit.command.CommandSender
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
+import net.kyori.adventure.text.minimessage.translation.Argument as MessageArgument
 
 @Command("ra|raceassist player")
 class PlayerAddCommand {
 
     @Permission("raceassist.commands.player.add")
     @Command("add <operateRaceId> <playerName>")
+    @CommandDescription("raceassist.command.player.add.description")
     suspend fun addPlayer(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId,
@@ -46,19 +50,19 @@ class PlayerAddCommand {
 
         val jockey: OfflinePlayer =
             Bukkit.getOfflinePlayerIfCached(playerName)
-                ?: return sender.sendMessage(Component.translatable("raceassist.player-add-not-exist"))
+                ?: return sender.sendTranslated("raceassist.error.player_not_found")
 
 
         if (raceManager.getJockeys().contains(jockey)) {
-            sender.sendMessage(Component.translatable("raceassist.already-exist-this-user"))
+            sender.sendTranslated("raceassist.command.player.add.already_added")
             return
         }
         if (raceManager.getJockeys().size > 7) {
-            sender.sendMessage(Component.translatable("raceassist.max-player-is-eight"))
+            sender.sendTranslated("raceassist.command.player.add.limit_reached")
             return
         }
         raceManager.addJockey(jockey)
-        sender.sendMessage(Component.translatable("raceassist.player-add-to-race-group", Component.text(jockey.name.toString()), Component.text(raceId.toString())))
+        sender.sendTranslated("raceassist.command.player.add.success", MessageArgument.string("player", jockey.name.toString()), MessageArgument.string("race_id", raceId.toString()))
 
     }
 }

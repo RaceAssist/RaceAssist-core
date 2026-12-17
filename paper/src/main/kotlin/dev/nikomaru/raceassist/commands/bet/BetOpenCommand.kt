@@ -23,7 +23,6 @@ import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
-import dev.nikomaru.raceassist.games.bet.BetUtils
 import dev.nikomaru.raceassist.games.bet.gui.BetGui
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.RaceId
@@ -32,27 +31,28 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
+import net.kyori.adventure.text.minimessage.translation.Argument as MessageArgument
 
 @Command("ra|raceassist bet")
 class BetOpenCommand {
     @Permission("raceassist.commands.bet.open")
     @Command("open <raceId>")
-    @CommandDescription("賭けるためのGUIを表示します")
+    @CommandDescription("raceassist.command.bet.open.description")
     suspend fun openVending(
         sender: CommandSender,
         @Argument(value = "raceId", suggestions = SuggestionId.RACE_ID) raceId: RaceId
     ) {
         if (sender !is Player) {
-            sender.sendMessage("Only the player can do this.")
+            sender.sendTranslated("raceassist.error.player_only")
             return
         }
         val betManager = RaceAssist.api.getBetManager(raceId)
-            ?: return sender.sendMessage(Component.translatable("raceassist.no-exist-this-raceid-race", Component.text(raceId.toString())))
+            ?: return sender.sendTranslated("raceassist.error.race_not_found", MessageArgument.string("race_id", raceId.toString()))
         if (!betManager.getAvailable()) {
-            sender.sendMessage(Component.translatable("raceassist.now-cannot-bet-race"))
+            sender.sendTranslated("raceassist.bet.closed")
             return
         }
-        BetUtils.removePlayerTempBetData(sender)
         withContext(Dispatchers.minecraft) {
             BetGui().openGui(sender, raceId)
         }

@@ -29,12 +29,14 @@ import dev.nikomaru.raceassist.data.value.OperateRaceId
 import dev.nikomaru.raceassist.utils.Utils.locale
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
+import net.kyori.adventure.text.minimessage.translation.Argument as MessageArgument
 
 @Command("ra|raceassist bet")
 class BetListCommand {
     @Permission("raceassist.commands.bet.list")
     @Command("list <operateRaceId>")
-    @CommandDescription("現在賭けられている一覧を表示します")
+    @CommandDescription("raceassist.command.bet.list.description")
     suspend fun list(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId
@@ -42,14 +44,19 @@ class BetListCommand {
         if (RaceAssist.api.getRaceManager(raceId)?.senderHasControlPermission(sender) != true) return
         val list = BetUtils.listBetData(raceId)
         if (list.isEmpty()) {
-            sender.sendMessage(Component.translatable("raceassist.no-one-betting"))
+            sender.sendTranslated("raceassist.bet.no_bets")
             return
         }
         list.forEach {
             val jockeyName = Bukkit.getOfflinePlayer(it.jockeyUniqueId).name
             val betPlayerName = Bukkit.getOfflinePlayer(it.playerUniqueId).name
-            sender.sendMessage(
-                Component.translatable("raceassist.bet-list-detail-message", Component.text(it.rowUniqueId.toString()), Component.text(it.timeStamp.toString()), Component.text(betPlayerName.toString()), Component.text(jockeyName.toString()), Component.text(it.betting.toString()))
+            sender.sendTranslated(
+                "raceassist.command.bet.list.entry",
+                MessageArgument.string("bet_id", it.rowUniqueId.toString()),
+                MessageArgument.string("time", it.timeStamp.toString()),
+                MessageArgument.string("player", betPlayerName.toString()),
+                MessageArgument.string("jockey", jockeyName.toString()),
+                MessageArgument.numeric("amount", it.betting),
             )
         }
     }

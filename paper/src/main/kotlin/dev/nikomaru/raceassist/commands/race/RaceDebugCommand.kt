@@ -20,6 +20,7 @@ package dev.nikomaru.raceassist.commands.race
 import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
 import com.github.shynixn.mccoroutine.bukkit.launch
 import dev.nikomaru.raceassist.RaceAssist
@@ -38,7 +39,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import net.kyori.adventure.title.Title
-import net.kyori.adventure.translation.GlobalTranslator
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
@@ -48,6 +48,9 @@ import org.bukkit.scoreboard.ScoreboardManager
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import kotlin.math.roundToInt
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
+import dev.nikomaru.raceassist.utils.translation.Translations.translate
+import net.kyori.adventure.text.minimessage.translation.Argument as MessageArgument
 
 @Command("ra|raceassist race")
 class RaceDebugCommand : KoinComponent {
@@ -55,15 +58,15 @@ class RaceDebugCommand : KoinComponent {
 
     @Permission("raceassist.commands.race.debug")
     @Command("debug <operateRaceId>")
+    @CommandDescription("raceassist.command.race.debug.description")
     suspend fun debug(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId
     ) {
         if (sender !is Player) {
-            sender.sendMessage("Only the player can do this.")
+            sender.sendTranslated("raceassist.error.player_only")
             return
         }
-        val locale = sender.locale()
         plugin.launch {
             val raceManager = RaceAssist.api.getRaceManager(raceId)
             if (raceManager?.senderHasControlPermission(sender) != true) return@launch
@@ -71,14 +74,14 @@ class RaceDebugCommand : KoinComponent {
             val placeManager =
                 RaceAssist.api.getPlaceManager(placeId) as PlaceManager.PlainPlaceManager? ?: return@launch
             if (!placeManager.getTrackExist()) {
-                sender.sendMessage(Component.translatable("raceassist.no-exist-race"))
+                sender.sendTranslated("raceassist.place.track_not_set")
                 return@launch
             }
 
             val insidePolygon = placeManager.getInside()
             val outsidePolygon = placeManager.getOutside()
             if (insidePolygon.npoints < 3 || outsidePolygon.npoints < 3) {
-                sender.sendMessage(Component.translatable("raceassist.no-exist-race"))
+                sender.sendTranslated("raceassist.place.track_not_set")
                 return@launch
             }
             val reverse = placeManager.getReverse()
@@ -86,10 +89,10 @@ class RaceDebugCommand : KoinComponent {
             val threshold = 40
             val centralXPoint: Int =
                 placeManager.getCentralPointX()
-                    ?: return@launch sender.sendMessage(Component.translatable("raceassist.no-exist-central-point"))
+                    ?: return@launch sender.sendTranslated("raceassist.place.central_point_not_set")
             val centralYPoint: Int =
                 placeManager.getCentralPointY()
-                    ?: return@launch sender.sendMessage(Component.translatable("raceassist.no-exist-central-point"))
+                    ?: return@launch sender.sendTranslated("raceassist.place.central_point_not_set")
             val goalDegree: Int = placeManager.getGoalDegree()
             var beforeDegree = 0.0
             var currentLap = 0
@@ -97,6 +100,7 @@ class RaceDebugCommand : KoinComponent {
             var passBorders = 0
             var totalDegree = 0.0
             val lengthCircle = placeManager.calculateLength()
+            stop.remove(raceId.raceId)
 
             for (timer in 0..4) {
                 val showTimer = async(Dispatchers.minecraft) {
@@ -113,12 +117,12 @@ class RaceDebugCommand : KoinComponent {
 
             sender.showTitle(
                 Title.title(
-                    GlobalTranslator.render(Component.translatable("raceassist.to-notice-start-message"), locale),
+                    sender.translate("raceassist.command.race.debug.start"),
                     Component.text(" ")
                 )
             )
 
-            while (counter < 180 && stop[raceId] != true) {
+            while (counter < 180 && raceId.raceId !in stop) {
 
                 val nowX = sender.location.blockX
                 val nowY = sender.location.blockZ
@@ -140,7 +144,7 @@ class RaceDebugCommand : KoinComponent {
                 }
 
                 if (insidePolygon.contains(nowX, nowY) || !outsidePolygon.contains(nowX, nowY)) {
-                    sender.sendActionBar(Component.translatable("raceassist.outside-the-racetrack"))
+                    sender.sendActionBar(sender.translate("raceassist.race.off_track"))
                 }
 
                 calculateLap.await()
@@ -148,9 +152,9 @@ class RaceDebugCommand : KoinComponent {
                 val manager: ScoreboardManager = Bukkit.getScoreboardManager()
                 val scoreboard = manager.newScoreboard
                 val objective: Objective = scoreboard.registerNewObjective(
-                    GlobalTranslator.render(Component.translatable("raceassist.scoreboard-ranking"), locale).toPlainText(),
+                    sender.translate("raceassist.race.scoreboard.name").toPlainText(),
                     "dummy",
-                    GlobalTranslator.render(Component.translatable("raceassist.scoreboard-context"), locale)
+                    sender.translate("raceassist.command.race.debug.scoreboard_title")
                 )
 
                 objective.displaySlot = DisplaySlot.SIDEBAR
@@ -166,27 +170,22 @@ class RaceDebugCommand : KoinComponent {
                 val data4 =
                     objective.getScore("lengthCircle = ${lengthCircle.roundToInt()} m nowLength = ${(lengthCircle / 360 * totalDegree).roundToInt()} m")
                 data4.score = 3
-                val degree = GlobalTranslator.render(
-                    Component.translatable(
-                        "raceassist.scoreboard-now-lap-and-now-degree",
-                        Component.text(currentLap.toString()),
-                        Component.text(totalDegree.toString()),
-                    ),
-                    locale,
+                val degree = sender.translate(
+                    "raceassist.command.race.debug.lap_and_degree",
+                    MessageArgument.numeric("lap", currentLap),
+                    MessageArgument.numeric("degree", totalDegree),
                 )
                 val displayDegree = objective.getScore(LegacyComponentSerializer.legacySection().serialize(degree))
                 displayDegree.score = 2
                 val residue = objective.getScore(
-                    GlobalTranslator.render(
-                        Component.translatable("raceassist.time-remaining", Component.text((180 - counter).toString())),
-                        locale,
-                    ).toPlainText()
+                    sender.translate("raceassist.command.race.debug.time_remaining", MessageArgument.numeric("seconds", 180 - counter)).toPlainText()
                 )
                 residue.score = 1
                 sender.scoreboard = scoreboard
                 counter++
                 delay(1000)
             }
+            stop.remove(raceId.raceId)
             delay(2000)
 
             sender.scoreboard.clearSlot(DisplaySlot.SIDEBAR)

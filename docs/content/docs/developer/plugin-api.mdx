@@ -72,12 +72,13 @@ RaceManager race = api.getRaceManager(new RaceId("derby-1"));
 |----------|--------|------|
 | `getRaceManager(raceId)` | `RaceManager?` | レースの設定 (騎手、スタッフ、周回数、置き換え、馬) を読み書きします |
 | `getBetManager(raceId)` | `BetManager?` | 賭けの設定とプールの残高を読み書きし、賭けを受け付けます |
-| `getPlaceManager(placeId)` | `PlaceManager?` | 競技場の設定を読み書きします。`PlaceManager.PlainPlaceManager` または `PlaceManager.PlaneVectorPlaceManager` です |
-| `getDataManager()` | `DataManager` | 競技場とレースを作成・削除します |
+| `getPlaceManager(placeId)` | `PlaceManager?` | 競技場の設定を読み書きします。実体は `PlaceManager.PlainPlaceManager` です |
+| `getDataManager()` | `DataManager` | 競技場とレースを作成し、レースを削除します |
 | `getHorseManager()` | `HorseManager` | 記録した馬のデータを読みます |
-| `getPlaceType(placeId)` | `PlaceType?` | 競技場の判定方式を返します |
+| `getPlaceType(placeId)` | `PlaceType?` | 競技場の判定方式を返します。競技場が存在しなければ `null` です |
 
 レースや競技場が存在しない場合、各マネージャーの取得メソッドは `null` を返します。
+判定方式が `PLANE_VECTOR` の競技場はこのバージョンでは扱えないため、`getPlaceManager` は `null` を返します (`getPlaceType` は `PLANE_VECTOR` を返します)。
 
 ### ID
 
@@ -93,7 +94,7 @@ ID は `dev.nikomaru.raceassist.data.value` パッケージの型で渡します
 
 ### 例: レースを作成する
 
-`DataManager` の作成メソッドは suspend 関数です。
+`DataManager` のメソッドはすべて suspend 関数です。
 
 ```kotlin
 val created: Boolean = RaceAssist.api.getDataManager()
@@ -101,22 +102,58 @@ val created: Boolean = RaceAssist.api.getDataManager()
 // すでに同じ ID のレースがあれば false
 ```
 
+### 例: レースを削除する
+
+`deleteRace` は、進行中のレース (`/ra race start` を実行してから払い戻しの処理が終わるまで) と、賭けが残っているか、プールの残高が 0 より大きいレースを削除しません。その場合は `false` を返します。
+
+```kotlin
+val deleted: Boolean = RaceAssist.api.getDataManager()
+    .deleteRace(RaceId("derby-2"))
+// 進行中か、賭けかプールの残高が残っていれば false
+```
+
 ### 例: 賭けを受け付ける
 
 `BetManager.placeBets` は、ゲーム内の GUI や HTTP API と同じ条件 (受付中か、単位数が正しいか、騎手か、所持金が足りるか) を確認してから、賭けをまとめて受け付けます。
-所持金の確認と引き落としが混ざらないよう、サーバースレッドから呼び出してください。
+`placeBets` は suspend 関数で、どのスレッドからでも呼び出せます。
+複数の呼び出しが重なっても、レースをまたいで 1 回ずつ順番に処理します。受付中かどうかの確認、所持金の確認、引き落としは、内部でサーバースレッドに切り替えてまとめて行います。
+
+:::warning
+`placeBets` と `DataManager.deleteRace` を、サーバースレッドで `runBlocking` から呼び出さないでください。
+ほかの賭けや払い戻しがロックを持ったままサーバースレッドを待っていると、サーバースレッドとロックが互いを待ち続け、サーバーが停止します。
+コルーチン (`plugin.launch { ... }` など) から呼び出してください。
+:::
 
 ```kotlin
-val result = RaceAssist.api.getBetManager(RaceId("derby-1"))
-    ?.placeBets(player, mapOf(jockeyUuid to 3))
+suspend fun bet(player: Player, jockeyUuid: UUID) {
+    val result = RaceAssist.api.getBetManager(RaceId("derby-1"))
+        ?.placeBets(player, mapOf(jockeyUuid to 3))
 
-when (result) {
-    is PlaceBetsResult.Placed -> player.sendMessage("${result.total} 支払いました")
-    PlaceBetsResult.Closed -> player.sendMessage("受付は終了しています")
-    PlaceBetsResult.NoMoney -> player.sendMessage("所持金が足りません")
-    else -> player.sendMessage("賭けられませんでした: $result")
+    when (result) {
+        is PlaceBetsResult.Placed -> player.sendMessage("${result.total} 支払いました")
+        PlaceBetsResult.Closed -> player.sendMessage("受付は終了しています")
+        PlaceBetsResult.NoMoney -> player.sendMessage("所持金が足りません")
+        else -> player.sendMessage("賭けられませんでした: $result")
+    }
 }
 ```
+
+- 合計金額は 1 回でまとめて引き落とします。`PlaceBetsResult.NoMoney` は、所持金が足りない場合のほか、経済プラグインが引き落としを拒否した場合にも返します。
+- 賭けは 1 つのトランザクションで保存します。保存に失敗した場合は、引き落とした金額をプレイヤーに返してから例外を投げ直します。
+- `BetManager` を取得したあとにレースが削除されていた場合は、引き落としの前に例外を投げます。
+
+### プールの入出金
+
+`BetManager` の次のメソッドは、経済プラグインとレースのプールの間でお金を動かします。サーバースレッドから呼び出してください。
+
+| メソッド | 戻り値 | 内容 |
+|----------|--------|------|
+| `withdrawFromPlayer(player, amount, uniqueId)` | `Boolean` | プレイヤーから引き落とし、プールの残高に加えます |
+| `depositToPlayer(player, amount, uniqueId)` | `Boolean` | プールの残高から引き、プレイヤーに支払います |
+| `withdrawAll()` | なし | プールの残高をすべてレースのオーナーに支払います。残高が 0 以下の場合は支払わず、残高を 0 にします |
+
+`uniqueId` はログに出力する取引 ID です。
+`withdrawFromPlayer` と `depositToPlayer` は、経済プラグインが取引を拒否した場合や例外を投げた場合に `false` を返します。このときプールの残高は変わらず、失敗の内容 (プレイヤー、金額、原因) をサーバーのログに SEVERE で出力します。
 
 ## イベント
 
@@ -129,6 +166,30 @@ when (result) {
 
 ## 注意点
 
-- マネージャーを取得するたびに、レースや競技場の設定ファイルを読み込みます。設定の変更は非同期でファイルに保存します。
+- 取得したあとにレースが削除された `RaceManager` と `BetManager` のメソッドは、`IllegalStateException` を投げます。
+- `RaceManager` と `BetManager` は、レースの設定ファイルをレースごとに最初の 1 回だけ読み込み、そのあとはメモリ上の設定を使います。一度読み込んだレースのファイルを直接書き換えても、サーバーを再起動するまでマネージャーには反映されず、次の保存で上書きされることがあります (`/ra reload` はレースのデータを読み込み直しません)。
+- `PlaceManager` は、取得するたびに競技場の設定ファイルを読み込みます。
+- 設定の変更は非同期でファイルに保存します。
+- `RaceManager` の `getJockeys`・`getStaffs`・`getReplacement`・`getHorse` はコピーを返します。返されたコレクションを変更しても設定は変わりません。変更には `addJockey` や `setReplacement` などのメソッドを使ってください。
 - RaceAssist は Kotlin 標準ライブラリなどを Paper のライブラリローダーで読み込みます。Kotlin で書いたプラグインから呼び出す場合、双方が別々の Kotlin ランタイムを読み込むため、Kotlin 固有の型やデフォルト引数を持つ関数をプラグインの境界越しに使うと `LinkageError` になることがあります。
 - RaceAssist は Koin と InventoryFramework を jar 内で別パッケージに移しています (relocate)。これらのクラスは API として使わないでください。
+
+## 2.0.0 からの移行
+
+このバージョンは 2.0.0 と互換性のない変更を含みます。2.0.0 に対してビルドしたプラグインが次のメンバーを使っている場合、実行時に `NoSuchMethodError` などになるため、このバージョンに対してビルドし直してください。
+
+| メンバー | 変更 |
+|----------|------|
+| `BetManager.placeBets(player, units)` | suspend 関数になりました。コルーチンから呼び出してください。Java からは直接呼び出せません |
+| `BetManager.withdrawFromPlayer` / `depositToPlayer` | 戻り値が `Boolean` になりました (成功したら `true`) |
+| `DataManager.deleteRace(raceId)` | suspend 関数になり、`Boolean` を返します。進行中のレースと、賭けかプールの残高が残っているレースは削除しません |
+| `RaceManager.getJockeys` / `getStaffs` / `getReplacement` / `getHorse` | 設定そのものではなくコピーを返します |
+| `RaceAssistAPI.getPlaceManager(placeId)` | 判定方式が `PLANE_VECTOR` の競技場には `null` を返します |
+| `BetManager.pushBet` | 削除しました。`placeBets` を使ってください |
+| `RaceManager.raceConfig` (コンパニオンオブジェクトのマップ) | 削除しました。`RaceManager` のメソッドを使ってください |
+| `PlaceManager.PlaneVectorPlaceManager` | 削除しました |
+| `BetError` (`api` モジュール) | 削除しました。`placeBets` の結果は `PlaceBetsResult` で受け取ります |
+
+`RaceUtils` や `BetUtils` など、上の表にないプラグイン内部のクラスは API ではなく、このバージョンでも変更しています。
+コマンドの権限ノードの変更は [権限](/administrator/permissions) を参照してください。
+翻訳のキーの名前と、プレースホルダーの書き方 (番号から名前付きへ) も変更しています。現在のキーは、jar に同梱している `translation/ja_JP.properties` で確認できます。

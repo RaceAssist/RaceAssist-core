@@ -20,6 +20,7 @@ package dev.nikomaru.raceassist.commands.player
 import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
@@ -27,22 +28,25 @@ import dev.nikomaru.raceassist.data.value.OperateRaceId
 import dev.nikomaru.raceassist.utils.Utils.locale
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
+import net.kyori.adventure.text.minimessage.translation.Argument as MessageArgument
 
 @Command("ra|raceassist player")
 class PlayerRemoveCommand {
     @Permission("raceassist.commands.player.remove")
     @Command("remove <operateRaceId> <playerName>")
+    @CommandDescription("raceassist.command.player.remove.description")
     suspend fun removePlayer(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId,
         @Argument(value = "playerName", suggestions = SuggestionId.PLAYER_NAME) playerName: String
     ) {
         val player = Bukkit.getOfflinePlayerIfCached(playerName)
-            ?: return sender.sendMessage(Component.translatable("raceassist.player-add-not-exist"))
+            ?: return sender.sendTranslated("raceassist.error.player_not_found")
         val raceManager = RaceAssist.api.getRaceManager(raceId)
         if (raceManager?.senderHasControlPermission(sender) != true) return
         raceManager.removeJockey(player)
-        sender.sendMessage(Component.translatable("raceassist.to-delete-player-from-race-group", Component.text(raceId.toString())))
+        sender.sendTranslated("raceassist.command.player.remove.success", MessageArgument.string("race_id", raceId.toString()))
 
     }
 }

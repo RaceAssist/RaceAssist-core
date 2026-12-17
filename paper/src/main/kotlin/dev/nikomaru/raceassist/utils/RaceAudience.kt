@@ -25,27 +25,29 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.Component.text
 import net.kyori.adventure.title.Title
 import net.kyori.adventure.title.Title.title
-import net.kyori.adventure.translation.GlobalTranslator
 import org.bukkit.Bukkit
 import org.bukkit.OfflinePlayer
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.util.*
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
+import dev.nikomaru.raceassist.utils.translation.Translations.translate
+import net.kyori.adventure.text.ComponentLike
 
 class RaceAudience : KoinComponent {
     val plugin: RaceAssist by inject()
 
     private val audience: HashSet<UUID> = HashSet()
 
-    /** Shows [message] as a title, rendered in each audience member's locale. */
-    fun showTitle(message: Component) {
+    /** Shows the translation [key] as a title, rendered in each audience member's locale. */
+    fun showTitle(key: String, vararg args: ComponentLike) {
         plugin.launch {
             audience.map {
                 async {
                     val offlinePlayer = Bukkit.getOfflinePlayer(it)
                     if (offlinePlayer.isOnline) {
                         val player = offlinePlayer.player!!
-                        player.showTitle(title(GlobalTranslator.render(message, player.locale()), text(" ")))
+                        player.showTitle(title(player.translate(key, *args), text(" ")))
                     }
                 }
             }.awaitAll()
@@ -66,14 +68,15 @@ class RaceAudience : KoinComponent {
         }
     }
 
-    fun sendMessage(message: Component) {
+    /** Sends the translation [key], rendered in each audience member's locale. */
+    fun sendTranslated(key: String, vararg args: ComponentLike) {
         plugin.launch {
             audience.map {
                 async {
                     val offlinePlayer = Bukkit.getOfflinePlayer(it)
                     if (offlinePlayer.isOnline) {
                         val player = offlinePlayer.player!!
-                        player.sendMessage(message)
+                        player.sendTranslated(key, *args)
                     }
                 }
             }.awaitAll()

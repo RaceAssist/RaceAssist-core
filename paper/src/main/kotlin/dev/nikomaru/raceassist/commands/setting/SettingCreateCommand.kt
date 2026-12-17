@@ -20,6 +20,7 @@ package dev.nikomaru.raceassist.commands.setting
 import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
 import org.incendo.cloud.annotations.Regex
 import dev.nikomaru.raceassist.RaceAssist
@@ -32,30 +33,31 @@ import dev.nikomaru.raceassist.data.value.PlaceId
 import dev.nikomaru.raceassist.data.value.RaceId
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
 
 @Command("ra|raceassist setting")
 class SettingCreateCommand {
     @Permission("raceassist.commands.setting.create")
     @Command("create <raceId> <placeId>")
+    @CommandDescription("raceassist.command.setting.create.description")
     suspend fun create(
         sender: CommandSender,
         @Argument(value = "raceId") @Regex(value = CommonId.ID_REGEX) raceId: RaceId,
         @Argument(value = "placeId", suggestions = SuggestionId.PLACE_ID) placeId: PlaceId
     ) {
         if (sender !is Player) {
-            sender.sendMessage("Only the player can do this.")
-            return
-        }
-        if (RaceUtils.existsRace(raceId)) {
-            sender.sendMessage(Component.translatable("raceassist.already-used-the-name-race"))
+            sender.sendTranslated("raceassist.error.player_only")
             return
         }
         if (!RaceUtils.existsPlace(placeId)) {
-            sender.sendMessage(Component.translatable("raceassist.not-exists-place"))
+            sender.sendTranslated("raceassist.error.place_not_found")
             return
         }
-        RaceAssist.api.getDataManager().createRace(raceId, placeId, sender)
-        sender.sendMessage(Component.translatable("raceassist.to-create-race"))
+        if (!RaceAssist.api.getDataManager().createRace(raceId, placeId, sender)) {
+            sender.sendTranslated("raceassist.error.race_already_exists")
+            return
+        }
+        sender.sendTranslated("raceassist.command.setting.create.success")
 
     }
 }

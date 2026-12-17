@@ -19,26 +19,26 @@ package dev.nikomaru.raceassist.commands.race
 
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import dev.nikomaru.raceassist.utils.Utils.stop
-import kotlinx.coroutines.delay
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
 import org.bukkit.command.CommandSender
 
 @Command("ra|raceassist race")
 class RaceStopCommand {
     @Permission("raceassist.commands.race.stop")
     @Command("stop <operateRaceId>")
+    @CommandDescription("raceassist.command.race.stop.description")
     suspend fun stop(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId
     ) {
         if (RaceAssist.api.getRaceManager(raceId)?.senderHasControlPermission(sender) != true) return
-        stop[raceId] = true
-        delay(1000)
-        stop[raceId] = false
-
+        stop.add(raceId.raceId)
+        sender.sendTranslated("raceassist.command.race.stop.success")
     }
 }

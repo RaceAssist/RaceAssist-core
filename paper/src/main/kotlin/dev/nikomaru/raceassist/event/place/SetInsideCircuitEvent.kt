@@ -24,6 +24,7 @@ import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
 import org.bukkit.event.block.Action
 import org.bukkit.event.player.PlayerInteractEvent
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
 
 class SetInsideCircuitEvent : Listener {
     @EventHandler
@@ -33,7 +34,7 @@ class SetInsideCircuitEvent : Listener {
         }
         val player = event.player
         if (event.action == Action.LEFT_CLICK_AIR) {
-            event.player.sendMessage(Component.translatable("raceassist.to-click-block"))
+            event.player.sendTranslated("raceassist.place.circuit.click_block")
             return
         }
         InsideCircuit.insideCircuit(

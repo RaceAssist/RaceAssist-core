@@ -19,6 +19,7 @@ package dev.nikomaru.raceassist.commands.place
 
 import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.games.race.utils.InsideCircuit
 import dev.nikomaru.raceassist.games.race.utils.OutsideCircuit
@@ -26,30 +27,32 @@ import dev.nikomaru.raceassist.utils.Utils.canSetInsideCircuit
 import dev.nikomaru.raceassist.utils.Utils.canSetOutsideCircuit
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
 
 @Command("ra|raceassist place")
 class PlaceFinishCommand {
     @Permission("raceassist.commands.place.finish")
     @Command("finish")
+    @CommandDescription("raceassist.command.place.finish.description")
     suspend fun finish(sender: CommandSender) {
         if (sender !is Player) {
-            sender.sendMessage("Only the player can do this.")
+            sender.sendTranslated("raceassist.error.player_only")
             return
         }
 
         if (canSetOutsideCircuit[sender.uniqueId] == true && canSetInsideCircuit[sender.uniqueId] == true) {
-            sender.sendMessage(Component.translatable("raceassist.now-you-not-setting-mode"))
+            sender.sendTranslated("raceassist.command.place.finish.not_in_setting_mode")
             return
         }
         if (canSetInsideCircuit[sender.uniqueId] == true) {
             canSetInsideCircuit.remove(sender.uniqueId)
             InsideCircuit.finish(sender)
-            sender.sendMessage(Component.translatable("raceassist.to-finish-inside-course-setting"))
+            sender.sendTranslated("raceassist.command.place.finish.inside")
         }
         if (canSetOutsideCircuit[sender.uniqueId] == true) {
             canSetOutsideCircuit.remove(sender.uniqueId)
             OutsideCircuit.finish(sender)
-            sender.sendMessage(Component.translatable("raceassist.to-finish-outside-course-setting"))
+            sender.sendTranslated("raceassist.command.place.finish.outside")
         }
 
     }

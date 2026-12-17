@@ -22,6 +22,7 @@ import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.api.core.manager.TranslateManager
 import dev.nikomaru.raceassist.utils.files.Config
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
 import org.bukkit.command.CommandSender
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -32,11 +33,11 @@ class ReloadCommand : KoinComponent {
 
     @Command("reload")
     @Permission("raceassist.commands.reload")
-    @CommandDescription("help command")
+    @CommandDescription("raceassist.command.reload.description")
     fun reload(sender: CommandSender) {
         Config.reload()
         translateManager.reload()
-        sender.sendMessage("Reloaded config and translations")
+        sender.sendTranslated("raceassist.command.reload.success")
     }
 
 }

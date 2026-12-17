@@ -39,17 +39,61 @@ RaceAssist は `plugins/RaceAssist` に次のファイルとフォルダを作�
 | `RaceData/<レースID>.json` | レースの設定と賭けの設定 |
 | `result/<レースID>.json` | レースの結果 |
 | `horse/<馬のUUID>.json` | 記録した馬のデータ |
-| `translation/<ロケール>.properties` | 翻訳ファイル。初回起動時に `ja_JP` と `en_US` を書き出します |
+| `translation/<ロケール>.properties` | 翻訳ファイル。`ja_JP` と `en_US` のファイルがない場合は、読み込むときに書き出します |
 
 ## 翻訳
 
-メッセージはプレイヤーのクライアントの言語で表示します。
-同梱している言語は `ja_JP` と `en_US` で、対応する翻訳がない言語では `ja_JP` を使います。
+チャットのメッセージ、タイトル、スコアボード、賭けの GUI、`/ra help` の説明、コマンドの補完のツールチップは、プレイヤーのクライアントの言語で表示します。
+同梱している言語は `ja_JP` と `en_US` です。
 
-`plugins/RaceAssist/translation` のファイルを編集すると、その内容で表示します。ファイルにないキーは同梱の翻訳を使います。
-`<ロケール>.properties` (例: `ko_KR.properties`) を追加すると、その言語も使えます。
-キーは `raceassist.` で始まり、値は [MiniMessage](https://docs.advntr.dev/minimessage/format.html) 形式で、引数は `<arg:0>` のように書きます。
-変更は `/ra reload` で反映します。
+表示する言語は、キーごとに次の順で決まります。
+
+1. クライアントの言語と同じ名前の翻訳ファイル (例: `en_US.properties`)
+2. 言語だけの名前の翻訳ファイル (例: `en.properties`)
+3. `config.json` の `translation.defaultLocale` の言語 (既定値は `ja_JP`)。詳しくは [設定](/administrator/configuration) を参照してください
+
+たとえば、クライアントの言語が `en_GB` のプレイヤーには、`en_GB.properties` も `en.properties` もなければ `translation.defaultLocale` の言語で表示します。
+コンソールへのメッセージ (`/ra help` のコマンドの説明を除く) と、Discord の Webhook に送るレースの結果は、`translation.defaultLocale` の言語で表示します。
+
+### 翻訳ファイルを編集する
+
+`plugins/RaceAssist/translation` のファイルを編集すると、その内容で表示します。変更は `/ra reload` で反映します。
+
+```properties title="ja_JP.properties"
+raceassist.command.player.add.success=<color:green><player> を <race_id> に追加しました
+```
+
+- キーは `raceassist.` で始まります。キーの名前は変えずに、値だけを書き換えてください。
+- 値は [MiniMessage](https://docs.advntr.dev/minimessage/format.html) 形式です。
+- `<player>` や `<race_id>` のような名前付きのプレースホルダーには、RaceAssist がプレイヤー名やレース ID などの値を入れます。使える名前はキーごとに決まっていて、同梱のファイルでそのキーが使っている名前だけです。
+- `ja_JP.properties` と `en_US.properties` にないキーは、同梱の翻訳で表示します。RaceAssist を更新して増えたキーも、ファイルを書き換えずに表示できます。
+- `\` を表示するには `\\` と書きます。`C:\users` のように `\u` のあとに 16 進数 4 桁が続かない値があると、ファイルを読み込めません。読み込めないファイルは無視して、サーバーのログに `Failed to read ..., so it is ignored: ...` という警告を出力します。そのファイルのメッセージは、`ja_JP.properties` と `en_US.properties` では同梱の翻訳で、追加した言語では `translation.defaultLocale` の言語で表示します。
+
+### 言語を追加する
+
+1. `ja_JP.properties` か `en_US.properties` をコピーして、`<ロケール>.properties` (例: `ko_KR.properties`) という名前で同じフォルダに置きます。
+2. 値を翻訳します。キーの名前とプレースホルダーの名前は変えません。
+3. `/ra reload` を実行します。
+
+追加したファイルにないキーは、`translation.defaultLocale` の言語で表示します。
+
+### 以前のバージョンの翻訳ファイル
+
+以前のバージョンの翻訳ファイルは、キーの名前とプレースホルダーの書き方が現在と異なります。
+プレースホルダーは `<arg:0>` のような番号ではなく、`<player>` のような名前で書きます。
+
+RaceAssist は、`translation` フォルダにすでにあるファイルを書き換えません。
+以前のバージョンが書き出したファイルが残っていると、読み込むたびに、ファイルごとに次の警告をサーバーのログに出力します。
+
+| 警告 | 意味 |
+|------|------|
+| `... uses the old <arg:N> placeholders; messages now use named ones such as <player>` | 値に `<arg:` が残っています |
+| `... has <数> keys RaceAssist no longer uses, so they are ignored (for example <キー>)` | 現在は使っていないキーがあります。そのキーは無視し、該当するメッセージは同梱の翻訳か `translation.defaultLocale` の言語で表示します |
+
+警告が出たファイルは、次のように直してください。
+
+- **`ja_JP.properties` と `en_US.properties`**: ファイルを別の場所に移してから `/ra reload` を実行すると、現在の内容のファイルを書き出します。編集していた翻訳は、新しいファイルの対応するキーに書き写してください。
+- **追加した言語のファイル**: `ja_JP.properties` に合わせて、キーの名前とプレースホルダーを書き換えてください。
 
 ## 次のステップ
 

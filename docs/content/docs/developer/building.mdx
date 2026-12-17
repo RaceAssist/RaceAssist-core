@@ -29,6 +29,15 @@ Gradle は同梱の Gradle Wrapper (`./gradlew`) を使います。
 プラグインの jar は `paper/build/libs/paper-<バージョン>-all.jar` に出力されます。
 `api` と `common` のクラスはこの jar に含まれます。
 
+## テスト
+
+```bash
+./gradlew :paper:test
+```
+
+`paper` モジュールの単体テスト (JUnit) を実行します。オッズと払い戻し額の計算、翻訳ファイルの読み込みを確認します。
+`-x test` を付けずに `./gradlew build` を実行した場合も、同じテストを実行します。
+
 ## 開発サーバーの起動
 
 ```bash

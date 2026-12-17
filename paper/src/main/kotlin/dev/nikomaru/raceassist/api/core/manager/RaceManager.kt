@@ -21,13 +21,10 @@ import net.kyori.adventure.text.Component
 import com.github.shynixn.mccoroutine.bukkit.launch
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.data.files.RaceUtils
-import dev.nikomaru.raceassist.data.files.RaceUtils.save
 import dev.nikomaru.raceassist.data.plugin.RaceConfig
 import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
 import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import org.bukkit.OfflinePlayer
 import org.bukkit.command.CommandSender
 import org.bukkit.command.ConsoleCommandSender
@@ -35,16 +32,26 @@ import org.bukkit.entity.Player
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.util.*
+import java.util.concurrent.ConcurrentHashMap
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
 
 class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
     val plugin: RaceAssist by inject()
 
+    // Commands pass an OperateRaceId and the GUI and HTTP API a RaceId, so the cache is keyed by the plain id
+    private val key = raceId.raceId
 
     init {
-        runBlocking {
-            raceConfig[raceId] = RaceUtils.getRaceConfig(raceId)
+        // Read the race file only the first time: while a save is pending the cache is newer than the file
+        if (!raceConfig.containsKey(key)) {
+            val loaded = runBlocking { RaceUtils.getRaceConfig(raceId) }
+            raceConfig.putIfAbsent(key, loaded)
         }
     }
+
+    // Getters hand out copies: the cached config is shared and must change only through update
+    private val config: RaceConfig
+        get() = raceConfig[key] ?: error("Race $key was deleted")
 
     /**
      * 今のレースコンフィグをベースとして新しいレースコンフィグを作成します。
@@ -53,16 +60,17 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
      */
     fun copyRace(newRaceId: IdentifiableRaceId, owner: OfflinePlayer) {
         plugin.launch {
-            withContext(Dispatchers.IO) {
-                val afterBetData = raceConfig[raceId]!!.betConfig.copy(available = false)
-                val afterData = raceConfig[raceId]!!.copy(
-                    raceId = newRaceId,
-                    owner = owner,
-                    staff = arrayListOf(owner),
-                    betConfig = afterBetData,
-                    jockeys = arrayListOf()
-                )
-                afterData.save()
+            // The cached bet settings are stale (BetManager owns them), and the pool money stays with this race
+            val betConfig = RaceUtils.getRaceConfig(raceId).betConfig.copy(available = false, money = 0.0)
+            val copy = config.copy(
+                raceId = newRaceId,
+                owner = owner,
+                staff = arrayListOf(owner),
+                betConfig = betConfig,
+                jockeys = arrayListOf()
+            )
+            if (RaceUtils.createRaceConfig(copy)) {
+                forget(newRaceId)
                 BetManager.forget(newRaceId)
             }
         }
@@ -79,7 +87,7 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
         }
         (sender as Player)
         if (!existStaff(sender)) {
-            sender.sendMessage(Component.translatable("raceassist.only-race-creator-can-setting"))
+            sender.sendTranslated("raceassist.error.no_permission")
             return false
         }
         return true
@@ -91,7 +99,7 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
      */
 
     fun getPlaceId(): IdentifiablePlaceId {
-        return raceConfig[raceId]!!.placeId
+        return config.placeId
     }
 
 
@@ -100,7 +108,7 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
      * @return オーナー
      */
     fun getOwner(): OfflinePlayer {
-        return raceConfig[raceId]!!.owner
+        return config.owner
     }
 
     /**
@@ -108,7 +116,7 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
      * @return スタッフのリスト
      */
     fun getJockeys(): ArrayList<OfflinePlayer> {
-        return raceConfig[raceId]!!.jockeys
+        return ArrayList(config.jockeys)
     }
 
     /**
@@ -117,7 +125,7 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
      */
 
     fun getStaffs(): ArrayList<OfflinePlayer> {
-        return raceConfig[raceId]!!.staff
+        return ArrayList(config.staff)
     }
 
     /**
@@ -127,12 +135,10 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
      */
 
     fun addStaff(player: OfflinePlayer): Boolean {
-
-        if (player in raceConfig[raceId]!!.staff) {
+        if (player in config.staff) {
             return false
         }
-        raceConfig[raceId] = raceConfig[raceId]!!.copy(staff = raceConfig[raceId]!!.staff.apply { add(player) })
-        save()
+        update { it.copy(staff = ArrayList(it.staff + player)) }
         return true
     }
 
@@ -143,11 +149,10 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
      */
 
     fun removeStaff(player: OfflinePlayer): Boolean {
-        if (player !in raceConfig[raceId]!!.staff) {
+        if (player !in config.staff) {
             return false
         }
-        raceConfig[raceId] = raceConfig[raceId]!!.copy(staff = raceConfig[raceId]!!.staff.apply { remove(player) })
-        save()
+        update { it.copy(staff = ArrayList(it.staff - player)) }
         return true
     }
 
@@ -158,7 +163,7 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
      */
 
     fun existStaff(player: OfflinePlayer): Boolean {
-        return isStaff(raceConfig[raceId]!!, player)
+        return isStaff(config, player)
     }
 
     /**
@@ -166,8 +171,7 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
      * @param jockey 追加する騎手
      */
     fun addJockey(jockey: OfflinePlayer) {
-        raceConfig[raceId] = raceConfig[raceId]!!.copy(jockeys = raceConfig[raceId]!!.jockeys.apply { add(jockey) })
-        save()
+        update { it.copy(jockeys = ArrayList(it.jockeys + jockey)) }
     }
 
     /**
@@ -176,8 +180,7 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
      */
 
     fun removeJockey(jockey: OfflinePlayer) {
-        raceConfig[raceId] = raceConfig[raceId]!!.copy(jockeys = raceConfig[raceId]!!.jockeys.apply { remove(jockey) })
-        save()
+        update { it.copy(jockeys = ArrayList(it.jockeys - jockey)) }
     }
 
 
@@ -187,7 +190,7 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
      */
 
     fun getLap(): Int {
-        return raceConfig[raceId]!!.lap
+        return config.lap
     }
 
 
@@ -196,7 +199,7 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
      * @return 騎手と名前の置き換え
      */
     fun getReplacement(): HashMap<UUID, String> {
-        return raceConfig[raceId]!!.replacement
+        return HashMap(config.replacement)
     }
 
     /**
@@ -205,13 +208,7 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
      */
 
     fun addReplacement(uniqueId: UUID, replacement: String) {
-        raceConfig[raceId] = raceConfig[raceId]!!.copy(replacement = raceConfig[raceId]!!.replacement.apply {
-            put(
-                uniqueId,
-                replacement
-            )
-        })
-        save()
+        setReplacement(uniqueId, replacement)
     }
 
     /**
@@ -220,15 +217,12 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
      */
 
     fun removeReplacement(uniqueId: UUID) {
-        raceConfig[raceId] =
-            raceConfig[raceId]!!.copy(replacement = raceConfig[raceId]!!.replacement.apply { remove(uniqueId) })
-        save()
+        update { it.copy(replacement = HashMap(it.replacement - uniqueId)) }
     }
 
 
     fun deleteReplacement() {
-        raceConfig[raceId] = raceConfig[raceId]!!.copy(replacement = hashMapOf())
-        save()
+        update { it.copy(replacement = hashMapOf()) }
     }
 
     /**
@@ -237,7 +231,7 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
      */
 
     fun getHorse(): HashMap<UUID, UUID> {
-        return raceConfig[raceId]!!.horse
+        return HashMap(config.horse)
     }
 
     /**
@@ -246,8 +240,7 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
      */
 
     fun removeHorse(uniqueId: UUID) {
-        raceConfig[raceId] = raceConfig[raceId]!!.copy(horse = raceConfig[raceId]!!.horse.apply { remove(uniqueId) })
-        save()
+        update { it.copy(horse = HashMap(it.horse - uniqueId)) }
     }
 
     /**
@@ -255,8 +248,7 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
      */
 
     fun deleteHorse() {
-        raceConfig[raceId] = raceConfig[raceId]!!.copy(horse = hashMapOf())
-        save()
+        update { it.copy(horse = hashMapOf()) }
     }
 
     /**
@@ -264,8 +256,7 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
      * @param placeId 競技場
      */
     fun setPlaceId(placeId: IdentifiablePlaceId) {
-        raceConfig[raceId] = raceConfig[raceId]!!.copy(placeId = placeId)
-        save()
+        update { it.copy(placeId = placeId) }
     }
 
     /**
@@ -274,8 +265,7 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
      */
 
     fun setLap(lap: Int) {
-        raceConfig[raceId] = raceConfig[raceId]!!.copy(lap = lap)
-        save()
+        update { it.copy(lap = lap) }
     }
 
     /**
@@ -285,9 +275,7 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
      */
 
     fun setReplacement(player: UUID, replacement: String) {
-        raceConfig[raceId] =
-            raceConfig[raceId]!!.copy(replacement = raceConfig[raceId]!!.replacement.apply { put(player, replacement) })
-        save()
+        update { it.copy(replacement = HashMap(it.replacement + (player to replacement))) }
     }
 
     /**
@@ -297,24 +285,32 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
      */
 
     fun setHorse(player: UUID, horse: UUID) {
-        raceConfig[raceId] = raceConfig[raceId]!!.copy(horse = raceConfig[raceId]!!.horse.apply { put(player, horse) })
-        save()
+        update { it.copy(horse = HashMap(it.horse + (player to horse))) }
     }
 
+    /**
+     * Changes the cached config in one atomic step and saves it. Collections are copied, never mutated in place,
+     * because a pending save may be serializing the old config on another thread.
+     */
+    private fun update(change: (RaceConfig) -> RaceConfig) {
+        raceConfig.computeIfPresent(key) { _, config -> change(config) }
+        save()
+    }
 
     /**
      * レースのコンフィグを保存します。
      */
     private fun save() {
         plugin.launch {
-            withContext(Dispatchers.IO) {
-                raceConfig[raceId]!!.save()
-            }
+            // The cache is read at write time so the newest config is written; bet settings and pool money belong to
+            // BetManager, so they are kept from the file. Nothing is written once the race was deleted.
+            RaceUtils.updateRaceConfig(raceId) { file -> raceConfig[key]?.copy(betConfig = file.betConfig) }
         }
     }
 
     companion object {
-        val raceConfig = hashMapOf<IdentifiableRaceId, RaceConfig>()
+        // Plain race id -> race config, shared by every RaceManager of that race. Its betConfig is not kept current.
+        private val raceConfig = ConcurrentHashMap<String, RaceConfig>()
 
         /**
          * Whether a player manages the race: its owner or one of its staff.
@@ -323,6 +319,14 @@ class RaceManager(val raceId: IdentifiableRaceId) : KoinComponent {
          */
         fun isStaff(config: RaceConfig, player: OfflinePlayer): Boolean =
             player in config.staff || player == config.owner
+
+        /**
+         * Drops the cached config of a race whose file was created or deleted, so the next RaceManager reads it.
+         * @param raceId the race
+         */
+        internal fun forget(raceId: IdentifiableRaceId) {
+            raceConfig.remove(raceId.raceId)
+        }
     }
 
 

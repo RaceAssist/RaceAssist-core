@@ -26,6 +26,7 @@ import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
 import org.bukkit.event.block.Action
 import org.bukkit.event.player.PlayerInteractEvent
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
 
 class SetCentralPointEvent : Listener {
     @EventHandler
@@ -42,7 +43,7 @@ class SetCentralPointEvent : Listener {
         placeManager.setCentralPointX(event.clickedBlock?.location?.blockX ?: 0)
         placeManager.setCentralPointY(event.clickedBlock?.location?.blockZ ?: 0)
 
-        event.player.sendMessage(Component.translatable("raceassist.to-set-this-point-central"))
+        event.player.sendTranslated("raceassist.place.central_point_set")
         canSetCentral.remove(event.player.uniqueId)
     }
 }

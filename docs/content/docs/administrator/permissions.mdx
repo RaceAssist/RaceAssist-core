@@ -21,6 +21,7 @@ RaceAssist は 2 つの権限グループを用意しています。
 | `raceassist.commands.audience.join` | `/ra audience join` |
 | `raceassist.commands.audience.leave` | `/ra audience leave` |
 | `raceassist.commands.bet.open` | `/ra bet open` |
+| `raceassist.commands.horse.detect` | `/ra horse detect` |
 | `raceassist.commands.horse.ownerdelete` | `/ra horse ownerDelete` |
 
 ## raceassist.admin
@@ -32,16 +33,21 @@ RaceAssist は 2 つの権限グループを用意しています。
 | 権限ノード | 使えるコマンド |
 |------------|----------------|
 | `raceassist.commands.reload` | `/ra reload` |
-| `raceassist.commands.place.reverse` | `/ra place create`、`/ra place reverse` |
+| `raceassist.commands.place.create` | `/ra place create` |
 | `raceassist.commands.place.set` | `/ra place set` |
 | `raceassist.commands.place.finish` | `/ra place finish` |
 | `raceassist.commands.place.central` | `/ra place central` |
 | `raceassist.commands.place.degree` | `/ra place degree` |
+| `raceassist.commands.place.reverse` | `/ra place reverse` |
+| `raceassist.commands.place.staff` | `/ra place staff ...` |
 | `raceassist.commands.setting.create` | `/ra setting create` |
 | `raceassist.commands.setting.copy` | `/ra setting copy` |
 | `raceassist.commands.setting.delete` | `/ra setting delete` |
 | `raceassist.commands.setting.view` | `/ra setting view` |
+| `raceassist.commands.setting.lap` | `/ra setting lap` |
+| `raceassist.commands.setting.placeId` | `/ra setting placeId` |
 | `raceassist.commands.setting.staff` | `/ra setting staff ...` |
+| `raceassist.commands.setting.replacement` | `/ra setting replacement ...` |
 | `raceassist.commands.player.add` | `/ra player add` |
 | `raceassist.commands.player.remove` | `/ra player remove` |
 | `raceassist.commands.player.delete` | `/ra player delete` |
@@ -60,35 +66,30 @@ RaceAssist は 2 つの権限グループを用意しています。
 | `raceassist.commands.bet.return.jockey` | `/ra bet pay` |
 | `raceassist.commands.bet.revert.all` | `/ra bet revert all` |
 | `raceassist.commands.bet.revert.row` | `/ra bet revert row` |
-| `raceassist.commands.bet.revert.jockey` | `/ra bet revert player` |
+| `raceassist.commands.bet.revert.jockey` | `/ra bet revert jockey` |
+| `raceassist.commands.bet.revert.player` | `/ra bet revert player` |
 | `raceassist.commands.audience.join` | `/ra audience join` |
 | `raceassist.commands.audience.leave` | `/ra audience leave` |
 | `raceassist.commands.audience.list` | `/ra audience list` |
+| `raceassist.commands.horse.detect` | `/ra horse detect` |
 | `raceassist.commands.horse.ownerdelete` | `/ra horse ownerDelete` |
-
-このほか、どのコマンドにも使われていない `raceassist.commands.bet.sheet`、`raceassist.commands.place.lap`、`raceassist.command.help` も含みます。
-
-### raceassist.admin に含まれない権限
-
-次の権限ノードは `raceassist.admin` に含まれていません。
-`paper-plugin.yml` に登録していない権限ノードは Paper の既定で OP だけが持つため、OP 以外のプレイヤーに使わせる場合は個別に付与してください。
-
-| 権限ノード | 使えるコマンド |
-|------------|----------------|
-| `raceassist.commands.place.staff` | `/ra place staff ...` |
-| `raceassist.commands.setting.lap` | `/ra setting lap` |
-| `raceassist.commands.setting.placeId` | `/ra setting placeId` |
-| `raceassist.commands.setting.replacement` | `/ra setting replacement ...` |
-| `raceassist.commands.place.convert` | `/ra place convert` (未実装) |
 
 ## 権限ノードのないコマンド
 
 次のコマンドには権限ノードがなく、だれでも実行できます。
 
 - `/ra help`
-- `/ra horse detect`
 - `/ra race stopPayment` (レースのオーナーかスタッフのみ実行できます)
-- `/ra-test display` (何もしません)
+
+## 2.0.0 からの変更
+
+次のコマンドは、2.0.0 とは別の権限ノードで確認します。グループを使わずに権限ノードを個別に付けている場合は、付け直してください。
+
+| コマンド | 2.0.0 | 現在 |
+|----------|-------|------|
+| `/ra place create` | `raceassist.commands.place.reverse` | `raceassist.commands.place.create` |
+| `/ra bet revert player` | `raceassist.commands.bet.revert.jockey` | `raceassist.commands.bet.revert.player` |
+| `/ra horse detect` | なし (だれでも実行可) | `raceassist.commands.horse.detect` (`raceassist.user` に含まれるため、既定ではすべてのプレイヤーが実行できます) |
 
 ## HTTP API の権限
 

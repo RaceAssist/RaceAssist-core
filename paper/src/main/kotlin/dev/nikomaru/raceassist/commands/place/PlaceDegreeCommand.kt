@@ -20,6 +20,7 @@ package dev.nikomaru.raceassist.commands.place
 import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.api.core.manager.PlaceManager
@@ -28,26 +29,29 @@ import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
 import dev.nikomaru.raceassist.utils.Utils.getRaceDegree
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
+import net.kyori.adventure.text.minimessage.translation.Argument as MessageArgument
 
 @Command("ra|raceassist place")
 class PlaceDegreeCommand {
     @Permission("raceassist.commands.place.degree")
     @Command("degree <operatePlaceId>")
+    @CommandDescription("raceassist.command.place.degree.description")
     suspend fun degree(
         sender: CommandSender,
         @Argument(value = "operatePlaceId", suggestions = SuggestionId.OPERATE_PLAIN_PLACE_ID) placeId: IdentifiablePlaceId
     ) {
         if (sender !is Player) {
-            sender.sendMessage("Only the player can do this.")
+            sender.sendTranslated("raceassist.error.player_only")
             return
         }
 
         if (RaceAssist.api.getPlaceManager(placeId)?.senderHasControlPermission(sender) != true) return
         val placeManager = RaceAssist.api.getPlaceManager(placeId) as PlaceManager.PlainPlaceManager?
-            ?: return sender.sendMessage(Component.translatable("raceassist.no-exist-place"))
-        val centralXPoint = placeManager.getCentralPointX() ?: return sender.sendMessage(Component.translatable("raceassist.no-exist-central-point"))
+            ?: return sender.sendTranslated("raceassist.error.place_not_found")
+        val centralXPoint = placeManager.getCentralPointX() ?: return sender.sendTranslated("raceassist.place.central_point_not_set")
         val centralYPoint =
-            placeManager.getCentralPointY() ?: return sender.sendMessage(Component.translatable("raceassist.no-exist-central-point"))
+            placeManager.getCentralPointY() ?: return sender.sendTranslated("raceassist.place.central_point_not_set")
         val reverse = placeManager.getReverse()
         val nowX = sender.location.blockX
         val nowY = sender.location.blockZ
@@ -79,7 +83,7 @@ class PlaceDegreeCommand {
                 0
             }
         }
-        sender.sendMessage(Component.translatable("raceassist.to-set-degree", Component.text(degree.toString())))
+        sender.sendTranslated("raceassist.command.place.degree.success", MessageArgument.numeric("degree", degree))
         placeManager.setGoalDegree(degree)
 
     }

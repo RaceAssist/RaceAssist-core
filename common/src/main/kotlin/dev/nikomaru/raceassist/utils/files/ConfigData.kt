@@ -29,7 +29,16 @@ data class ConfigData(
     val webAPI: WebAPI?,
     val raceLimitMilliSecond: Long,
     val mySQL: MySQL?,
+    // Defaulted so a config.json written before this field existed still loads
+    val translation: TranslationConfig = TranslationConfig(),
 )
+
+/**
+ * @property defaultLocale locale (such as `ja_JP`) used for the console, the Discord webhook and players
+ * whose client language has no translation
+ */
+@Serializable
+data class TranslationConfig(val defaultLocale: String = "ja_JP")
 
 @Serializable
 data class DiscordWebHook(

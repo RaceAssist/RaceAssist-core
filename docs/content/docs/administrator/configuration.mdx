@@ -6,16 +6,20 @@ description: config.json の項目と、RaceAssist が保存するデータ
 設定は `plugins/RaceAssist/config.json` に書きます。
 初回起動時に既定値で作成され、`/ra reload` で再読み込みできます。
 
+:::note
+`version` が `2.1.0` と異なる場合は、設定の値をそのまま残して `config.json` を書き直します。`version` を `2.1.0` にし、ファイルにない省略できるキー (`translation` など) を既定値で書き足します。
+:::
+
 :::warning
-`version` が `2.0.0` と異なる場合、起動時に `config.json` を既定値で上書きします。
-`version` の値は変更しないでください。
+`config.json` を読み込めない場合 (JSON の形式が正しくない、必須のキーが欠けているなど) は、サーバーのログにエラーを出力して読み込みを中止します。ファイルは上書きしません。
+ファイルを直してから、もう一度読み込んでください。`/ra reload` で読み込めなかった場合は、それまでの設定のまま動きます。
 :::
 
 ## 既定値
 
 ```json title="config.json"
 {
-    "version": "2.0.0",
+    "version": "2.1.0",
     "threshold": 40,
     "delay": 200,
     "discordWebHook": {
@@ -30,10 +34,14 @@ description: config.json の項目と、RaceAssist が保存するデータ
         "minJump": 3.8
     },
     "webAPI": {
-        "recordUrl": []
+        "recordUrl": [],
+        "webPage": null
     },
     "raceLimitMilliSecond": 600000,
-    "mySQL": null
+    "mySQL": null,
+    "translation": {
+        "defaultLocale": "ja_JP"
+    }
 }
 ```
 
@@ -41,7 +49,7 @@ description: config.json の項目と、RaceAssist が保存するデータ
 
 | キー | 型 | 既定値 | 説明 |
 |------|----|--------|------|
-| `version` | 文字列 | `"2.0.0"` | 設定ファイルの形式のバージョンです。変更しないでください |
+| `version` | 文字列 | `"2.1.0"` | 設定ファイルの形式のバージョンです。変更しないでください |
 | `threshold` | 整数 | `40` | 周回の判定に使う角度の幅 (度) です。ゴールの向きの前後この範囲で角度が切り替わったときに 1 周と数えます |
 | `delay` | 整数 | `200` | レース中に騎手の位置を判定して順位を表示し直す間隔 (ミリ秒) です |
 | `discordWebHook.race` | 文字列の配列 | `[]` | レースの結果を送る Discord の Webhook URL です |
@@ -50,16 +58,18 @@ description: config.json の項目と、RaceAssist が保存するデータ
 | `recordHorse.minJump` | 小数 | `3.8` | 馬を記録するジャンプの高さの基準 (ブロック) です。速さとジャンプのどちらかが基準以上なら記録します |
 | `webAPI` | オブジェクト | 下記 | 外部の記録サーバーへの送信設定です。`null` にすると送信しません |
 | `webAPI.recordUrl` | 配列 | `[]` | 記録サーバーの一覧です。下記を参照してください |
-| `webAPI.webPage` | 文字列 | なし | 記録を閲覧する Web ページの URL です。馬を記録したときのメッセージに `<webPage>/horse/<馬のUUID>` へのリンクを付けます |
+| `webAPI.webPage` | 文字列 | `null` | 記録を閲覧する Web ページの URL です。馬を記録したときのメッセージに `<webPage>/horse/<馬のUUID>` へのリンクを付けます |
 | `raceLimitMilliSecond` | 整数 | `600000` | レースの制限時間 (ミリ秒) です。過ぎるとレースを中断します |
 | `mySQL` | オブジェクト | `null` | 賭けの記録を保存する MySQL の接続先です。`null` の場合は `RaceAssist.db` (SQLite) を使います |
+| `translation.defaultLocale` | 文字列 | `"ja_JP"` | 既定の言語です。下記を参照してください |
 
-`webAPI.webPage` 以外のキーは省略できません。キーが欠けていると起動時に `config.json` を読み込めません。`webAPI` や `mySQL` を使わない場合も、キーは削除せずに値を `null` にしてください。
+`webAPI.webPage`、`translation`、`translation.defaultLocale` 以外のキーは省略できません。キーが欠けていると起動時に `config.json` を読み込めません。`webAPI` や `mySQL` を使わない場合も、キーは削除せずに値を `null` にしてください。
 
 ### webAPI.recordUrl
 
-レースや競技場、馬、結果のデータが変わるたびに、各サーバーへ JSON を POST します。
+レースや競技場、馬、結果のデータを作成・変更するたびに、各サーバーへ JSON を POST します。
 リクエストには `name` と `password` による Basic 認証を付けます。
+レースと競技場の設定、レースの結果の送信に失敗した場合は、サーバーのログに警告を出力します。保存したデータには影響しません。
 
 | キー | 説明 |
 |------|------|
@@ -109,6 +119,26 @@ Web からレースの情報を取得したり賭けたりする機能は、Mine
 MySQL と SQLite の JDBC ドライバーは Paper に含まれているものを使います。
 データベースを切り替えても、既存の賭けの記録は移行しません。
 
+### translation.defaultLocale
+
+次の表示に使う言語です。
+
+- コンソールへのメッセージ (`/ra help` のコマンドの説明を除く)
+- Discord の Webhook に送るレースの結果
+- クライアントの言語に対応する翻訳ファイルがないプレイヤーへの表示
+
+値には、`plugins/RaceAssist/translation` にある翻訳ファイルの名前から `.properties` を除いたもの (`ja_JP`、`en_US`、または追加した言語) を指定します。
+対応するファイルがない場合は、サーバーのログに警告を出力して `ja_JP` を使います。
+変更は `/ra reload` で反映します。
+
+```json title="config.json (抜粋)"
+"translation": {
+    "defaultLocale": "en_US"
+}
+```
+
+翻訳ファイルの書き方と言語の追加については、[導入](/introduction/installation) の「翻訳」を参照してください。
+
 ## データファイル
 
 競技場とレースの設定はデータベースではなく JSON ファイルに保存します。
@@ -122,3 +152,4 @@ MySQL と SQLite の JDBC ドライバーは Paper に含まれているもの�
 | `RaceAssist.db` | 賭けの記録 (SQLite を使う場合) |
 
 ファイルを直接編集する場合は、サーバーを停止してから行ってください。
+`/ra reload` は `config.json` と翻訳ファイルだけを読み直し、レースのファイルは読み直しません。

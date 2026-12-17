@@ -20,6 +20,7 @@ package dev.nikomaru.raceassist.commands.place
 import net.kyori.adventure.text.Component
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
 import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.api.core.manager.PlaceManager
@@ -30,18 +31,20 @@ import dev.nikomaru.raceassist.utils.Utils.canSetOutsideCircuit
 import dev.nikomaru.raceassist.utils.Utils.circuitPlaceId
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
 
 @Command("ra|raceassist place")
 class PlaceSetCommand {
     @Permission("raceassist.commands.place.set")
     @Command("set <operatePlaceId> <type>")
+    @CommandDescription("raceassist.command.place.set.description")
     fun set(
         sender: CommandSender,
         @Argument(value = "operatePlaceId", suggestions = SuggestionId.OPERATE_PLACE_ID) placeId: IdentifiablePlaceId,
         @Argument(value = "type", suggestions = "placeType") type: String
     ) {
         if (sender !is Player) {
-            sender.sendMessage("Only the player can do this.")
+            sender.sendTranslated("raceassist.error.player_only")
             return
         }
 
@@ -49,23 +52,23 @@ class PlaceSetCommand {
         if (placeManager?.senderHasControlPermission(sender) != true) return
 
         if (canSetOutsideCircuit[sender.uniqueId] != null || canSetInsideCircuit[sender.uniqueId] != null) {
-            sender.sendMessage(Component.translatable("raceassist.already-setting-mode"))
+            sender.sendTranslated("raceassist.command.place.set.already_in_setting_mode")
             return
         }
         if (type == "in") {
             canSetInsideCircuit[sender.uniqueId] = true
-            sender.sendMessage(Component.translatable("raceassist.to-be-inside-set-mode"))
+            sender.sendTranslated("raceassist.command.place.set.inside_mode")
         } else if (type == "out") {
             if (!placeManager.getInsideRaceExist()) {
-                sender.sendMessage(Component.translatable("raceassist.no-inside-course-set"))
+                sender.sendTranslated("raceassist.command.place.set.inside_not_set")
                 return
             }
             canSetOutsideCircuit[sender.uniqueId] = true
-            sender.sendMessage(Component.translatable("raceassist.to-be-outside-set-mode"))
+            sender.sendTranslated("raceassist.command.place.set.outside_mode")
         }
         circuitPlaceId[sender.uniqueId] = placeId
-        sender.sendMessage(Component.translatable("raceassist.to-click-left-start-right-finish"))
-        sender.sendMessage(Component.translatable("raceassist.to-enter-finish-message"))
+        sender.sendTranslated("raceassist.command.place.set.click_guide")
+        sender.sendTranslated("raceassist.command.place.set.finish_guide")
 
     }
 }

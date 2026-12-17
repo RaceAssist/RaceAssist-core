@@ -25,6 +25,7 @@ import org.bukkit.event.Listener
 import org.bukkit.event.block.Action
 import org.bukkit.event.player.PlayerInteractEvent
 import java.util.*
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
 
 class SetOutsideCircuitEvent : Listener {
     @EventHandler
@@ -34,12 +35,12 @@ class SetOutsideCircuitEvent : Listener {
         }
         val player = event.player
         if (event.action == Action.RIGHT_CLICK_AIR || (event.action == Action.RIGHT_CLICK_BLOCK)) {
-            player.sendMessage(Component.translatable("raceassist.to-suspend-process"))
+            player.sendTranslated("raceassist.place.circuit.cancelled")
             canSetOutsideCircuit.remove(player.uniqueId)
             return
         }
         if (event.action == Action.LEFT_CLICK_AIR) {
-            event.player.sendMessage(Component.translatable("raceassist.to-click-block"))
+            event.player.sendTranslated("raceassist.place.circuit.click_block")
             return
         }
 

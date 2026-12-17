@@ -18,7 +18,9 @@
 package dev.nikomaru.raceassist.commands.horse
 
 import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Horse
 import org.bukkit.entity.Player
@@ -27,21 +29,22 @@ import org.bukkit.entity.Player
 class OwnerDeleteCommand {
     @Command("ownerDelete")
     @Permission("raceassist.commands.horse.ownerdelete")
+    @CommandDescription("raceassist.command.horse.owner_delete.description")
     fun removeOwner(sender: CommandSender) {
         if (sender !is Player) {
-            sender.sendMessage("このコマンドはプレイヤーのみ実行できます")
+            sender.sendTranslated("raceassist.error.player_only")
             return
         }
-        val entity = sender.getTargetEntity(10) ?: return sender.sendMessage("対象が見つかりませんでした")
+        val entity = sender.getTargetEntity(10) ?: return sender.sendTranslated("raceassist.command.horse.owner_delete.no_target")
         if (entity !is Horse) {
-            sender.sendMessage("対象が馬ではありません")
+            sender.sendTranslated("raceassist.command.horse.owner_delete.not_horse")
             return
         }
         if (entity.owner != sender) {
-            sender.sendMessage("あなたはこの馬のオーナーではありません")
+            sender.sendTranslated("raceassist.command.horse.owner_delete.not_owner")
             return
         }
         entity.owner = null
-        sender.sendMessage("オーナーを解除しました")
+        sender.sendTranslated("raceassist.command.horse.owner_delete.success")
     }
 }

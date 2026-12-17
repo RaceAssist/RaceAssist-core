@@ -28,12 +28,14 @@ import dev.nikomaru.raceassist.commands.utils.SuggestionId
 import dev.nikomaru.raceassist.data.value.OperateRaceId
 import dev.nikomaru.raceassist.utils.Utils.locale
 import org.bukkit.command.CommandSender
+import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
+import net.kyori.adventure.text.minimessage.translation.Argument as MessageArgument
 
 @Command("ra|raceassist bet")
 class BetRateCommand {
     @Permission("raceassist.commands.bet.rate")
     @Command("rate <operateRaceId> <rate>")
-    @CommandDescription("レースの賭けのレートを設定します")
+    @CommandDescription("raceassist.command.bet.rate.description")
     fun setRate(
         sender: CommandSender,
        @Argument(value = "operateRaceId") raceId: OperateRaceId,
@@ -41,8 +43,8 @@ class BetRateCommand {
     ) {
         if (RaceAssist.api.getRaceManager(raceId)?.senderHasControlPermission(sender) != true) return
         val betManager = RaceAssist.api.getBetManager(raceId)
-            ?: return sender.sendMessage(Component.translatable("raceassist.no-exist-this-raceid-race", Component.text(raceId.toString())))
+            ?: return sender.sendTranslated("raceassist.error.race_not_found", MessageArgument.string("race_id", raceId.toString()))
         betManager.setReturnPercent(rate)
-        sender.sendMessage(Component.translatable("raceassist.change-bet-rate-message", Component.text(raceId.toString()), Component.text(rate.toString())))
+        sender.sendTranslated("raceassist.command.bet.rate.success", MessageArgument.string("race_id", raceId.toString()), MessageArgument.numeric("rate", rate))
     }
 }

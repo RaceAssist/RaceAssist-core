@@ -23,13 +23,10 @@ import dev.nikomaru.raceassist.api.core.manager.PlaceBetsResult
 import dev.nikomaru.raceassist.api.core.manager.RaceManager
 import dev.nikomaru.raceassist.data.files.RaceUtils
 import dev.nikomaru.raceassist.games.bet.BetUtils
-import dev.nikomaru.raceassist.utils.coroutines.minecraft
 import dev.nikomaru.raceassist.web.model.BetListResponse
 import dev.nikomaru.raceassist.web.model.PlaceBetsRequest
 import dev.nikomaru.raceassist.web.model.PlaceBetsResponse
 import dev.nikomaru.raceassist.web.model.toResponse
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import party.morino.mineauth.api.annotations.Authenticated
 import party.morino.mineauth.api.annotations.Body
 import party.morino.mineauth.api.annotations.Caller
@@ -57,8 +54,6 @@ class BetApiHandler {
     @Authenticated(permission = ApiPermissions.LIST_RACE_BETS)
     suspend fun listRaceBets(@Caller caller: Principal.User, @Path("raceId") raceId: String): BetListResponse {
         val id = existingRaceId(raceId)
-        // Read the race file instead of creating a RaceManager on this HTTP thread: its constructor reloads the shared
-        // race cache and could drop a staff edit whose save is still pending
         if (!RaceManager.isStaff(RaceUtils.getRaceConfig(id), caller.offlinePlayer)) {
             throw httpError(HttpStatus.FORBIDDEN, "Only the race's owner and staff can list its bets", "not_race_staff")
         }
@@ -85,11 +80,8 @@ class BetApiHandler {
         if (!VaultAPI.hasEconomy()) {
             throw httpError(HttpStatus.SERVICE_UNAVAILABLE, "No economy plugin is available", "economy_unavailable")
         }
-        // The GUI places bets on the server thread; so does this, so the balance check and the withdrawals of two
-        // requests cannot interleave
-        val result = withContext(Dispatchers.minecraft) {
-            RaceAssist.api.getBetManager(id)?.placeBets(caller.offlinePlayer, units)
-        } ?: throw raceNotFound(raceId)
+        // placeBets runs one placement at a time and moves the money on the server thread itself
+        val result = RaceAssist.api.getBetManager(id)?.placeBets(caller.offlinePlayer, units) ?: throw raceNotFound(raceId)
         return when (result) {
             // Every argument is passed; see httpError for why mineauth-api defaults must not be used
             is PlaceBetsResult.Placed -> Response.of(
