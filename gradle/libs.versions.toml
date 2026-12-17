@@ -7,7 +7,6 @@ cloudPaper = "2.1.0-SNAPSHOT"
 koin = "4.2.2"
 coroutine = "1.11.0"
 serialization = "1.13.0"
-ktor = "3.6.2"
 exposed = "1.6.1"
 inventoryFramework = "0.12.2"
 kotlinResult = "2.3.1"
@@ -39,11 +38,6 @@ koin-core = { group = "io.insert-koin", name = "koin-core", version.ref = "koin"
 
 inventoryframework = { group = "com.github.stefvanschie.inventoryframework", name = "IF", version.ref = "inventoryFramework" }
 
-ktor-client-core = { group = "io.ktor", name = "ktor-client-core", version.ref = "ktor" }
-ktor-client-java = { group = "io.ktor", name = "ktor-client-java", version.ref = "ktor" }
-ktor-client-logging = { group = "io.ktor", name = "ktor-client-logging", version.ref = "ktor" }
-ktor-client-contentNegotiation = { group = "io.ktor", name = "ktor-client-content-negotiation", version.ref = "ktor" }
-ktor-serialization-kotlinxJson = { group = "io.ktor", name = "ktor-serialization-kotlinx-json", version.ref = "ktor" }
 
 exposed-core = { group = "org.jetbrains.exposed", name = "exposed-core", version.ref = "exposed" }
 exposed-dao = { group = "org.jetbrains.exposed", name = "exposed-dao", version.ref = "exposed" }
@@ -69,5 +63,4 @@ dokka = { id = "org.jetbrains.dokka", version = "2.3.1" }
 [bundles]
 commands-paper = ["cloud", "cloudPaper", "cloud-annotations", "cloud-kotlin-coroutines-annotations", "cloud-minecraft-extras"]
 coroutines-bukkit = ["mccoroutine-bukkit-api", "mccoroutine-bukkit-core", "kotlinx-coroutines-core"]
-ktor-client = ["ktor-client-core", "ktor-client-java", "ktor-client-logging", "ktor-client-contentNegotiation", "ktor-serialization-kotlinxJson"]
 exposed = ["exposed-core", "exposed-dao", "exposed-jdbc", "exposed-java-time"]

@@ -38,8 +38,6 @@ import dev.nikomaru.raceassist.utils.Utils.toOfflinePlayer
 import dev.nikomaru.raceassist.utils.Utils.toPlainText
 import dev.nikomaru.raceassist.utils.coroutines.async
 import dev.nikomaru.raceassist.utils.coroutines.minecraft
-import io.ktor.client.request.*
-import io.ktor.http.*
 import io.papermc.paper.scoreboard.numbers.NumberFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -242,31 +240,6 @@ class PlainRaceJudgement(override val raceId: IdentifiableRaceId, override val e
             resultFolder.mkdirs()
             val resultFile = resultFolder.resolve("${raceResultData.raceId}.json")
             resultFile.writeText(json.encodeToString(raceResultData))
-            sendResultWebHook(raceResultData)
-        }
-    }
-
-    private suspend fun sendResultWebHook(raceResultData: RaceResultData) {
-        Config.config.webAPI?.recordUrl?.forEach {
-            var editUrl = it.url
-            if (editUrl.last() != '/') {
-                editUrl += "/"
-            }
-            editUrl += "v1/result/push/${raceResultData.raceId}"
-
-            // A down web API must not skip the Discord webhook and the payout.
-            try {
-                Utils.client.post(editUrl) {
-                    contentType(ContentType.Application.Json)
-                    setBody(raceResultData)
-                    headers {
-                        val token = Base64.getEncoder().encodeToString("${it.name}:${it.password}".toByteArray())
-                        append("Authorization", "Basic $token")
-                    }
-                }
-            } catch (e: Exception) {
-                plugin.logger.warning("Failed to push the race result to $editUrl: ${e.message}")
-            }
         }
     }
 

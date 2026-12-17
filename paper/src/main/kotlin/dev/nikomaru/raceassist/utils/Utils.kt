@@ -19,11 +19,6 @@ package dev.nikomaru.raceassist.utils
 
 import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
 import dev.nikomaru.raceassist.utils.coroutines.async
-import io.ktor.client.*
-import io.ktor.client.engine.java.*
-import io.ktor.client.plugins.*
-import io.ktor.client.plugins.contentnegotiation.*
-import io.ktor.serialization.kotlinx.json.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -230,19 +225,6 @@ object Utils {
 
     fun Component.toPlainText(): String {
         return PlainTextComponentSerializer.plainText().serialize(this)
-    }
-
-    val client = HttpClient(Java) {
-        // A web API that accepts the connection and never answers must not hold up a race's finish and payout
-        install(HttpTimeout) {
-            requestTimeoutMillis = 10_000
-        }
-        install(ContentNegotiation) {
-            json(dev.nikomaru.raceassist.data.utils.json)
-        }
-        Charsets {
-            register(Charsets.UTF_8)
-        }
     }
 
 }

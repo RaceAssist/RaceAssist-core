@@ -28,7 +28,7 @@ object Config : KoinComponent {
     val plugin: RaceAssist by inject()
     lateinit var config: ConfigData
     // Bump when ConfigData gains a field, so existing files are rewritten with its default
-    private const val VERSION: String = "2.1.0"
+    private const val VERSION: String = "2.2.0"
 
     @ExperimentalSerializationApi
     fun load() {
@@ -46,8 +46,7 @@ object Config : KoinComponent {
             file.parentFile.mkdirs()
             val discordWebHook = DiscordWebHook(arrayListOf(), arrayListOf(), arrayListOf(), arrayListOf(), arrayListOf())
             val recordHorse = RecordHorse(13.5, 3.8)
-            val webAPI = WebAPI(arrayListOf(), null)
-            val configData = ConfigData(VERSION, 40, 200, discordWebHook, recordHorse, webAPI, 600000, null)
+            val configData = ConfigData(VERSION, 40, 200, discordWebHook, recordHorse, 600000, null)
             file.writeText(json.encodeToString(configData))
             plugin.logger.info("Created ${file.name}")
             return configData
@@ -55,7 +54,7 @@ object Config : KoinComponent {
         val configData = try {
             json.decodeFromString<ConfigData>(file.readText())
         } catch (e: Exception) {
-            // Never replace a file the admin can still fix: it holds the MySQL, webhook and web API settings
+            // Never replace a file the admin can still fix: it holds the MySQL and webhook settings
             plugin.logger.severe("Could not read ${file.name}; fix or remove it: ${e.message}")
             throw e
         }

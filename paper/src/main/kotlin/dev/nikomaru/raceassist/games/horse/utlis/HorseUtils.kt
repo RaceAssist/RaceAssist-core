@@ -21,12 +21,9 @@ import dev.nikomaru.raceassist.RaceAssist
 import dev.nikomaru.raceassist.data.utils.json
 import dev.nikomaru.raceassist.utils.files.Config
 import dev.nikomaru.raceassist.games.horse.data.HorseData
-import dev.nikomaru.raceassist.utils.Utils
 import dev.nikomaru.raceassist.utils.Utils.toPlainText
 import dev.nikomaru.raceassist.utils.coroutines.async
 import dev.nikomaru.raceassist.games.horse.data.History
-import io.ktor.client.request.*
-import io.ktor.http.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
@@ -167,24 +164,6 @@ object HorseUtils : KoinComponent {
             file.writeText(dataString)
         }
 
-        withContext(Dispatchers.IO) {
-            Config.config.webAPI?.recordUrl?.forEach {
-                var editUrl = it.url
-                if (editUrl.last() != '/') {
-                    editUrl += "/"
-                }
-                editUrl += "v1/horse/push/$uuid"
-
-                Utils.client.post(editUrl) {
-                    contentType(ContentType.Application.Json)
-                    setBody(data)
-                    headers {
-                        val token = Base64.getEncoder().encodeToString("${it.name}:${it.password}".toByteArray())
-                        append("Authorization", "Basic $token")
-                    }
-                }
-            }
-        }
     }
 
     suspend fun updateKilledHorse(horse: Horse) {
@@ -201,23 +180,6 @@ object HorseUtils : KoinComponent {
         withContext(Dispatchers.IO) {
             val dataString = json.encodeToString(afterData)
             file.writeText(dataString)
-            Config.config.webAPI?.recordUrl?.forEach {
-                var editUrl = it.url
-                if (editUrl.last() != '/') {
-                    editUrl += "/"
-                }
-                editUrl += "v1/horse/push/${horse.uniqueId}"
-
-
-                Utils.client.post(editUrl) {
-                    contentType(ContentType.Application.Json)
-                    setBody(afterData)
-                    headers {
-                        val token = Base64.getEncoder().encodeToString("${it.name}:${it.password}".toByteArray())
-                        append("Authorization", "Basic $token")
-                    }
-                }
-            }
         }
 
         return
