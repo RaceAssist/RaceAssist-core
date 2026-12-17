@@ -27,14 +27,31 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       commit_sha: ${{ steps.vars.outputs.commit_sha }}
+      docs: ${{ steps.changes.outputs.docs }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          # docs/ の差分を取るため、マージコミットの親 (ベースブランチ) も取得する
+          fetch-depth: 2
 
       - name: Set short git commit SHA
         id: vars
         run: |
           calculatedSha=$(git rev-parse --short HEAD)
           echo "commit_sha=$calculatedSha" >> "$GITHUB_OUTPUT"
+
+      # docs のビルドとアップロードはファイル数が多いため、docs/ を変更したときだけ行う (手動実行では常に行う)
+      - name: Detect docs changes
+        id: changes
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "docs=true" >> "$GITHUB_OUTPUT"
+          # pull_request の HEAD はベースブランチとのマージコミットなので、1 つ目の親との差分がこの PR の変更になる
+          elif git diff --quiet HEAD^1 HEAD -- docs/; then
+            echo "docs=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "docs=true" >> "$GITHUB_OUTPUT"
+          fi
 
   # Gradle build
   build-gradle:
@@ -101,11 +118,27 @@ jobs:
           path: ./gradle-artifacts
           retention-days: 1
 
-  # Build the docs site so a broken page fails the pull request (not uploaded)
+  # Build the docs preview (with Dokka) under the S3 prefix of this commit
   build-docs:
+    needs: setup
+    # docs/ を変更していない PR ではビルドもアップロードもしない (master の docs は deploy_docs.yml が公開する)
+    if: ${{ needs.setup.outputs.docs == 'true' }}
     runs-on: ubuntu-latest
+    env:
+      COMMIT_SHORT_SHA: ${{ needs.setup.outputs.commit_sha }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+
+      # Gradle キャッシュの設定（Dokka 生成用）
+      - uses: gradle/actions/setup-gradle@8379f6a1328ee0e06e2bb424dadb7b159856a326 # v4.4.0
+        with:
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
 
       # Vite+ (vp)、Node (docs/.node-version)、pnpm (docs/package.json の packageManager) をまとめて入れ、
       # lockfile を固定したまま docs の依存を install する。vp のバージョンは docs/pnpm-workspace.yaml の catalog から決まる
@@ -117,16 +150,33 @@ jobs:
           run-install: |
             args: ["--frozen-lockfile"]
 
+      - name: Change wrapper permissions
+        run: chmod +x ./gradlew
+
+      # ルートの dokkaGenerate は api / common / paper をまとめて docs/public/dokka に出力する
+      - name: Generate Dokka API documentation
+        run: ./gradlew :dokkaGenerate
+
       - name: Build docs (Fumadocs + TanStack Start)
         working-directory: docs
+        env:
+          BASE_PATH: /${{ env.PROJECT_NAME }}/${{ env.COMMIT_SHORT_SHA }}/docs
         run: pnpm run build
 
-  # Upload the jars to S3
+      - name: Upload docs artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: docs-artifacts
+          path: ./docs/out
+          retention-days: 1
+
+  # Upload the jars and the docs preview to S3
   upload-s3:
-    needs: [setup, build-gradle]
+    needs: [setup, build-gradle, build-docs]
     # Dependabot runs do not receive Actions secrets, so skip this secrets-dependent job.
     # The MORINOPARTY_CI_* secrets are organization secrets of morinoparty, so skip it outside that organization too.
-    if: ${{ github.actor != 'dependabot[bot]' && github.repository_owner == 'morinoparty' }}
+    # docs/ を変更していない PR では build-docs が skipped になる
+    if: ${{ github.actor != 'dependabot[bot]' && github.repository_owner == 'morinoparty' && !cancelled() && needs.build-gradle.result == 'success' && (needs.build-docs.result == 'success' || needs.build-docs.result == 'skipped') }}
     runs-on: ubuntu-latest
     env:
       COMMIT_SHORT_SHA: ${{ needs.setup.outputs.commit_sha }}
@@ -134,11 +184,11 @@ jobs:
       AWS_ACCESS_KEY_ID: ${{ secrets.MORINOPARTY_CI_AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.MORINOPARTY_CI_AWS_SECRET_ACCESS_KEY }}
     steps:
+      # gradle-artifacts と (docs/ を変更した PR では) docs-artifacts を ./artifacts/<name> に取得する
       - name: Download artifacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: gradle-artifacts
-          path: ./artifacts/gradle-artifacts
+          path: ./artifacts
 
       - name: Upload to S3
         run: |
@@ -150,15 +200,33 @@ jobs:
             fi
           done
 
-          aws s3 cp ./artifacts/gradle-artifacts/jars "s3://${S3_UPLOAD_BUCKET}/${PROJECT_NAME}/${COMMIT_SHORT_SHA}/jars" \
+          PREFIX="${PROJECT_NAME}/${COMMIT_SHORT_SHA}"
+          aws s3 cp ./artifacts/gradle-artifacts/jars "s3://${S3_UPLOAD_BUCKET}/${PREFIX}/jars" \
             --endpoint-url "${S3_ENDPOINT}" --only-show-errors --recursive
+
+          DOCS=./artifacts/docs-artifacts
+          if [ -d "$DOCS" ]; then
+            # 公開ドメインはディレクトリの URL から index.html を解決しないため、docs の各ページの index.html は
+            # 末尾スラッシュのキー (<PREFIX>/docs/administrator/commands/) に置く。Dokka は index.html を明示してリンクするのでそのまま送る
+            find "$DOCS" -path "$DOCS/dokka" -prune -o -name index.html -print | while read -r page; do
+              relative="${page#"$DOCS"/}"
+              aws s3api put-object --bucket "$S3_UPLOAD_BUCKET" --key "${PREFIX}/docs/${relative%index.html}" \
+                --body "$page" --content-type "text/html; charset=utf-8" --endpoint-url "$S3_ENDPOINT" > /dev/null
+              rm "$page"
+            done
+            aws s3 cp "$DOCS" "s3://${S3_UPLOAD_BUCKET}/${PREFIX}/docs" \
+              --endpoint-url "${S3_ENDPOINT}" --only-show-errors --recursive
+          else
+            echo "No docs (docs/ is not changed in this pull request)"
+          fi
           echo "S3 upload completed"
 
   # Pull request comment
   comment:
     needs: [setup, build-gradle, upload-s3]
     runs-on: ubuntu-latest
-    if: ${{ github.event.action == 'opened' || github.event.action == 'synchronize' }}
+    # upload-s3 は build-docs が skipped でも動くため、暗黙の success() ではなく結果を明示して判定する
+    if: ${{ !cancelled() && needs.upload-s3.result == 'success' && (github.event.action == 'opened' || github.event.action == 'synchronize') }}
     env:
       COMMIT_SHORT_SHA: ${{ needs.setup.outputs.commit_sha }}
     steps:
@@ -204,7 +272,19 @@ jobs:
           TEST_PASSED: ${{ needs.build-gradle.outputs.test_passed }}
           TEST_SKIPPED: ${{ needs.build-gradle.outputs.test_skipped }}
           TEST_FAILED: ${{ needs.build-gradle.outputs.test_failed }}
+          # docs のページは末尾スラッシュのキーにだけ置く (upload-s3 ジョブを参照)
+          DOCS_PREVIEW_URL: "${{ env.S3_PUBLIC_URL }}/${{ env.PROJECT_NAME }}/${{ env.COMMIT_SHORT_SHA }}/docs/"
+          DOKKA_URL: "${{ env.S3_PUBLIC_URL }}/${{ env.PROJECT_NAME }}/${{ env.COMMIT_SHORT_SHA }}/docs/dokka/index.html"
+          DOCS_UPLOADED: ${{ needs.setup.outputs.docs }}
         run: |
+          # docs/ を変更していない PR では docs をアップロードしないので、リンクの代わりに理由を書く
+          if [ "$DOCS_UPLOADED" = "true" ]; then
+            DOCS_CELL="[Preview]($DOCS_PREVIEW_URL)"
+            DOKKA_CELL="[Preview]($DOKKA_URL)"
+          else
+            DOCS_CELL="No changes in \`docs/\`"
+            DOKKA_CELL="No changes in \`docs/\`"
+          fi
           PAPER_JAR="${PROJECT_NAME}-paper-${COMMIT_SHORT_SHA}.jar"
           API_JAR="${PROJECT_NAME}-api-${COMMIT_SHORT_SHA}.jar"
           cat << EOF > comment.md
@@ -218,6 +298,12 @@ jobs:
           | API | [${API_JAR}]($JAR_DOWNLOAD_BASE/${API_JAR}) | ${API_SIZE} |
 
           > 📜 **Attestation**: \`gh attestation verify <jar-file> --owner morinoparty\`
+
+          ### 📖 Documentation
+          Available for 3 days (until $LIMIT_TIME)
+          | 📖 Documentation | 📖 Dokka API |
+          |:---:|:---:|
+          | $DOCS_CELL | $DOKKA_CELL |
 
           ### 🧪 Test Summary
           | Tests | Passed | Skipped | Failed |
