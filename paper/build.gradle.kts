@@ -31,7 +31,6 @@ dependencies {
     // JDBC drivers (MySQL / SQLite) are not bundled: Paper ships both on the server classpath,
     // and the plugin class loader asks the server first, so a bundled copy was never used.
 
-    implementation(libs.bundles.ktor.client)
 
     implementation(libs.bundles.exposed)
 

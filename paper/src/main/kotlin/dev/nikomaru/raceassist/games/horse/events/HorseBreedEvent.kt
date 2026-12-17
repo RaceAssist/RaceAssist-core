@@ -25,19 +25,13 @@ import dev.nikomaru.raceassist.games.horse.utlis.HorseUtils.getCalcJump
 import dev.nikomaru.raceassist.games.horse.utlis.HorseUtils.getCalcMaxHealth
 import dev.nikomaru.raceassist.games.horse.utlis.HorseUtils.getCalcSpeed
 import dev.nikomaru.raceassist.games.horse.utlis.HorseUtils.saveData
-import dev.nikomaru.raceassist.utils.Utils
 import dev.nikomaru.raceassist.utils.Utils.toPlainText
 import dev.nikomaru.raceassist.utils.translation.Translations.sendTranslated
-import dev.nikomaru.raceassist.utils.translation.Translations.translate
-import io.ktor.client.request.*
-import io.ktor.http.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.sound.Sound
-import net.kyori.adventure.text.Component
-import net.kyori.adventure.text.event.ClickEvent
 import net.kyori.adventure.text.minimessage.translation.Argument
 import org.bukkit.entity.EntityType
 import org.bukkit.entity.Horse
@@ -95,38 +89,8 @@ class HorseBreedEvent : Listener, KoinComponent {
 
         withContext(Dispatchers.IO) { file.writeText(dataString) }
 
-
-        withContext(Dispatchers.IO) {
-            Config.config.webAPI?.recordUrl?.forEach {
-                var editUrl = it.url
-                if (editUrl.last() != '/') {
-                    editUrl += "/"
-                }
-                editUrl += "v1/horse/push/${horse.uniqueId}"
-
-                Utils.client.post(editUrl) {
-                    contentType(ContentType.Application.Json)
-                    setBody(data)
-                    headers {
-                        val token = Base64.getEncoder().encodeToString("${it.name}:${it.password}".toByteArray())
-                        append("Authorization", "Basic $token")
-                    }
-                }
-            }
-        }
-
         val breeder = event.breeder ?: return
-        val url = Config.config.webAPI?.webPage?.run {
-            if (this.last() == '/') this + "horse/${horse.uniqueId}" else this + "/horse/${horse.uniqueId}"
-        }
-        // The link is left out when no web page is configured: a click event needs a real URL
-        val link = url?.let { breeder.translate("raceassist.horse.breed.link").clickEvent(ClickEvent.openUrl(it)) }
-            ?: Component.empty()
-        breeder.sendTranslated(
-            "raceassist.horse.breed.recorded",
-            Argument.string("uuid", horse.uniqueId.toString()),
-            Argument.component("link", link)
-        )
+        breeder.sendTranslated("raceassist.horse.breed.recorded", Argument.string("uuid", horse.uniqueId.toString()))
         breeder.playSound(Sound.sound(Key.key("block.note_block.bell"), Sound.Source.BLOCK, 1f, 1f))
     }
 

@@ -26,7 +26,6 @@ data class ConfigData(
     val delay: Long,
     val discordWebHook: DiscordWebHook,
     val recordHorse: RecordHorse,
-    val webAPI: WebAPI?,
     val raceLimitMilliSecond: Long,
     val mySQL: MySQL?,
     // Defaulted so a config.json written before this field existed still loads
@@ -52,15 +51,6 @@ data class DiscordWebHook(
 @Serializable
 data class RecordHorse(val minSpeed: Double, val minJump: Double)
 
-
-@Serializable
-data class WebAPI(
-    val recordUrl: ArrayList<RecordLog>,
-    val webPage: String? = null
-)
-
-@Serializable
-data class RecordLog(val url: String, val name: String, val password: String)
 
 @Serializable
 data class MySQL(val url: String, val username: String, val password: String)

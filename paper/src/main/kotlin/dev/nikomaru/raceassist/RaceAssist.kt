@@ -64,7 +64,6 @@ import dev.nikomaru.raceassist.commands.utils.CommandSuggestions
 import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
 import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
 import dev.nikomaru.raceassist.utils.Utils
-import dev.nikomaru.raceassist.utils.Utils.client
 import dev.nikomaru.raceassist.web.RaceAssistMineAuth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -119,7 +118,6 @@ open class RaceAssist : SuspendingJavaPlugin(), RaceAssistAPI, KoinComponent {
         httpApiRegistration = null
         // Koin is not started when enabling failed early
         GlobalContext.getOrNull()?.getOrNull<TranslateManager>()?.unload()
-        client.close()
     }
 
     private fun setupKoin() {

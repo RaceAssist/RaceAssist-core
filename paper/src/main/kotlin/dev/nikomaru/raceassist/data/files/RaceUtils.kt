@@ -25,11 +25,6 @@ import dev.nikomaru.raceassist.data.utils.json
 import dev.nikomaru.raceassist.data.value.IdentifiablePlaceId
 import dev.nikomaru.raceassist.data.value.IdentifiableRaceId
 import dev.nikomaru.raceassist.games.race.RaceResultData
-import dev.nikomaru.raceassist.utils.files.Config
-import dev.nikomaru.raceassist.utils.Utils
-import io.ktor.client.request.*
-import io.ktor.http.*
-import io.ktor.http.content.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
@@ -76,7 +71,6 @@ object RaceUtils : KoinComponent {
                 json.encodeToString(updated).also { file.writeAtomically(it) }
             }
         } ?: return
-        postRecord("race/${raceId.raceId}", text)
     }
 
     /**
@@ -91,7 +85,6 @@ object RaceUtils : KoinComponent {
                 json.encodeToString(config).also { file.writeAtomically(it) }
             }
         } ?: return false
-        postRecord("race/${config.raceId.raceId}", text)
         return true
     }
 
@@ -107,7 +100,6 @@ object RaceUtils : KoinComponent {
     suspend fun PlaceConfig.PlainPlaceConfig.save() {
         val text = json.encodeToString(this)
         withContext(Dispatchers.IO) { placeFile(placeId).writeAtomically(text) }
-        postRecord("place/${placeId.placeId}", text)
     }
 
     // A crash mid-write leaves the old file intact instead of half-written JSON
@@ -120,20 +112,6 @@ object RaceUtils : KoinComponent {
             Files.move(temp, toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
         } finally {
             Files.deleteIfExists(temp)
-        }
-    }
-
-    // The file is already saved, so a failed POST is only logged
-    private suspend fun postRecord(path: String, body: String) {
-        Config.config.webAPI?.recordUrl?.forEach {
-            try {
-                Utils.client.post(it.url.trimEnd('/') + "/" + path) {
-                    setBody(TextContent(body, ContentType.Application.Json))
-                    basicAuth(it.name, it.password)
-                }
-            } catch (e: Exception) {
-                plugin.logger.warning("Failed to post $path to ${it.url}: ${e.message}")
-            }
         }
     }
 
