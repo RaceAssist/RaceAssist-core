@@ -19,8 +19,8 @@ export const Route = createRootRoute({
             },
         ],
         links: [
-            // RaceAssist のロゴができるまでの仮のアイコン (src/components/logo.tsx と同じ図柄)
-            { rel: "icon", type: "image/svg+xml", href: `${import.meta.env.BASE_URL}icon.svg` },
+            // RaceAssist の GitHub org のアイコン (src/components/logo.tsx と共通)
+            { rel: "icon", type: "image/png", href: `${import.meta.env.BASE_URL}icon.png` },
             // Tailwind のレイヤー順を先に確定させるため、app.css を tokens.css より前に読み込む
             { rel: "stylesheet", href: appCss },
             { rel: "stylesheet", href: tokensCss },
