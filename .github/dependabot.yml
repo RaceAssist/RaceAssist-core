@@ -13,6 +13,16 @@ updates:
       dependencies:
         patterns:
           - "*"
+  # ワークフローのアクションは SHA で固定しているので、更新はすべて 1 つの PR にまとめて受け取る
+  # semver-major を含む PR は自動マージされない (dependabot_auto_merge.yml の ALLOW_MAJOR) ため、人がマージする
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
   # docs/ (pnpm)。vite / vite-plus は docs/pnpm-workspace.yaml の catalog で管理している
   # 更新時は同じファイルの minimumReleaseAgeExclude の版番号も合わせて更新すること
   - package-ecosystem: "npm"
