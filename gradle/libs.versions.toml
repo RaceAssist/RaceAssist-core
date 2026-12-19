@@ -1,5 +1,5 @@
 [versions]
-paper = "26.3.build.273-stable"
+paper = "26.3.build.277-stable"
 kotlin = "2.5.0"
 mccoroutine = "2.23.0"
 cloud = "2.2.0-SNAPSHOT"
@@ -7,12 +7,12 @@ cloudPaper = "2.1.0-SNAPSHOT"
 koin = "4.2.2"
 coroutine = "1.11.0"
 serialization = "1.13.0"
-exposed = "1.6.1"
+exposed = "1.6.2"
 inventoryFramework = "0.12.2"
 kotlinResult = "2.3.1"
 vault = "1.7.1"
 jsonSimple = "1.1.1"
-mineauth = "1.0.3"
+mineauth = "1.1.0"
 junit = "6.1.3"
 
 [libraries]
